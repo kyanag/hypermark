@@ -8,6 +8,10 @@ public record ErrorResponse(string Error);
 public record MessageResponse(string Message);
 public record HealthResponse(string Status, string Version);
 
+// 图片
+public record PagedImageResponse(List<Image> Data, int Total, int Limit, int Offset);
+public record ImageSearchResponse(List<Image> Data, int Total, string Keyword);
+
 // 站点
 public record SiteBrief(string Name, string Title);
 

@@ -16,7 +16,7 @@ namespace HyperMark.Web;
 
 public class WebHost
 {
-    public static WebApplication CreateApp(string[] args, string? httpUrl = null)
+    public static WebApplication CreateApp(string[] args, string? httpUrl = null, CacheStorage? cacheStorage = null)
     {
         AppConfig.EnsureInitialized();
 
@@ -25,7 +25,7 @@ public class WebHost
 
         Environment.SetEnvironmentVariable("ASPNETCORE_URLS", httpUrl);
 
-        var storage = new CacheStorage(new LocalStorage());
+        var storage = cacheStorage ?? new CacheStorage(new LocalStorage());
         var actionLogger = new ActionLogger(storage);
         var fileLogger = new FileLogger();
 
@@ -114,6 +114,36 @@ public class WebHost
             }
         });
 
+        // API Key 鉴权中间件（位于 CORS 之前）
+        app.Use(async (context, next) =>
+        {
+            // 跳过 OPTIONS 预检请求，让 CORS 中间件处理
+            if (context.Request.Method == "OPTIONS")
+            {
+                await next();
+                return;
+            }
+
+            // 只保护 /api 路径，跳过健康检查和静态文件
+            if (context.Request.Path.StartsWithSegments("/api") &&
+                !context.Request.Path.StartsWithSegments("/api/health"))
+            {
+                // 从 Header 或 Query 获取 API Key
+                var apiKey = context.Request.Headers["X-Api-Key"].FirstOrDefault()
+                          ?? context.Request.Query["api_key"].FirstOrDefault();
+
+                if (string.IsNullOrEmpty(apiKey) || apiKey != config.ApiKey)
+                {
+                    context.Response.StatusCode = 401;
+                    context.Response.ContentType = "application/json";
+                    await context.Response.WriteAsync(
+                        """{"error":"Unauthorized","message":"Invalid or missing API key"}""");
+                    return;
+                }
+            }
+            await next();
+        });
+
         // 处理 Private Network Access（从 HTTPS 访问 HTTP localhost）
         app.Use(async (context, next) =>
         {
@@ -146,6 +176,7 @@ public class WebHost
         app.MapCategoriesEndpoints();
         app.MapTagsEndpoints();
         app.MapDomainCnameEndpoints();
+        app.MapImagesEndpoints();
         app.MapAdminEndpoints();
 
         return app;

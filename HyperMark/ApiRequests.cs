@@ -103,3 +103,18 @@ public class AddCnameRequest
     public string Domain { get; set; } = string.Empty;
     public string Cname { get; set; } = string.Empty;
 }
+
+// Image
+public class AddImageLinkRequest
+{
+    public string Url { get; set; } = string.Empty;
+    public string? Title { get; set; }
+    public string? Description { get; set; }
+    public string? SourceUrl { get; set; }
+}
+
+public class UpdateImageRequest
+{
+    public string? Title { get; set; }
+    public string? Description { get; set; }
+}

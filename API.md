@@ -9,6 +9,35 @@ HyperMark 提供 RESTful API，按功能分组：
 | `/api/` | 基础接口，浏览器插件和管理后台均可调用 |
 | `/admin/` | 管理端，仅限破坏性操作（删除站点/分类/Tag） |
 
+### API Key 鉴权
+
+除 `/api/health` 外，所有 `/api/*` 接口都需要携带 API Key 进行鉴权。
+
+**获取 API Key**：首次启动服务时自动生成，保存在 `~/.hypermark/config.json` 的 `apiKey` 字段。
+
+**使用方式**（二选一）：
+
+```bash
+# 方式 1：Header（推荐）
+curl -H "X-Api-Key: your-api-key" http://localhost:5000/api/links
+
+# 方式 2：Query 参数
+curl "http://localhost:5000/api/links?api_key=your-api-key"
+```
+
+**错误响应**：
+
+```json
+{
+  "error": "Unauthorized",
+  "message": "Invalid or missing API key"
+}
+```
+
+| 状态码 | 含义 |
+|--------|------|
+| `401` | API Key 缺失或错误 |
+
 ### 伪装方案
 
 浏览器插件等环境可能限制 `PUT`/`DELETE`/`PATCH` 方法。服务端使用 ASP.NET Core 内置的 `UseHttpMethodOverride()` 中间件：
@@ -888,6 +917,146 @@ POST /admin/replay/links
 
 ---
 
+## 10. 图片 (Images)
+
+图片收藏管理，支持本地上传和远程链接收藏。
+
+### 上传本地图片
+
+```
+POST /api/images
+Content-Type: multipart/form-data
+```
+
+**请求参数：**
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| file | File | 是 | 图片文件（image/*） |
+| title | string | 否 | 图片标题 |
+| description | string | 否 | 图片描述 |
+| sourceUrl | string | 否 | 来源网页 URL |
+
+**响应：**
+- `200 OK` — 上传成功
+- `400 Bad Request` — 文件缺失或类型不支持
+
+---
+
+### 收藏远程图片链接
+
+```
+POST /api/images/link
+```
+
+**请求体：**
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| url | string | 是 | 远程图片 URL |
+| title | string | 否 | 图片标题 |
+| description | string | 否 | 图片描述 |
+| sourceUrl | string | 否 | 来源网页 URL |
+
+**响应：**
+- `200 OK` — 收藏成功
+- `400 Bad Request` — URL 为空或已存在
+
+---
+
+### 获取图片列表
+
+```
+GET /api/images?limit=20&offset=0
+```
+
+**响应：**
+```json
+{
+  "data": [...],
+  "total": 100,
+  "limit": 20,
+  "offset": 0
+}
+```
+
+---
+
+### 搜索图片
+
+```
+GET /api/images/search?keyword=日落&limit=20
+```
+
+**响应：**
+```json
+{
+  "data": [...],
+  "total": 5,
+  "keyword": "日落"
+}
+```
+
+搜索范围：`title` 和 `description` 字段。
+
+---
+
+### 获取图片元信息
+
+```
+GET /api/images/{id}
+```
+
+**响应：**
+- `200 OK` — 图片元信息
+- `404 Not Found` — 图片不存在
+
+---
+
+### 获取图片文件
+
+```
+GET /api/images/{id}/file
+```
+
+**响应：**
+- 本地图片：`200 OK`，返回文件流
+- 远程图片：`302 Redirect`，重定向到远程 URL
+- `404 Not Found` — 图片不存在
+
+---
+
+### 更新图片元信息
+
+```
+PUT /api/images/{id}
+```
+
+**请求体：**
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| title | string | 否 | 新标题 |
+| description | string | 否 | 新描述 |
+
+**响应：**
+- `200 OK` — 更新成功
+- `404 Not Found` — 图片不存在
+
+---
+
+### 删除图片
+
+```
+DELETE /api/images/{id}
+```
+
+**响应：**
+- `200 OK` — 删除成功
+- `404 Not Found` — 图片不存在
+
+---
+
 ## 数据模型
 
 ### Link
@@ -951,6 +1120,26 @@ POST /admin/replay/links
     }
   ],
   "vars": { "key": "value" }
+}
+```
+
+### Image
+
+```json
+{
+  "id": "string",
+  "title": "string",
+  "description": "string",
+  "fileName": "string",
+  "contentType": "string",
+  "fileSize": 0,
+  "hash": "string",
+  "extension": "string",
+  "filePath": "string",
+  "sourceUrl": "string | null",
+  "createdAt": "ISO8601",
+  "updatedAt": "ISO8601",
+  "isRemote": false
 }
 ```
 

@@ -3,13 +3,11 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>HyperMark.Desktop</RootNamespace>
     <ApplicationIcon>Resources\app.ico</ApplicationIcon>
-    <PublishAot>true</PublishAot>
-    <InvariantGlobalization>true</InvariantGlobalization>
-    <StripSymbols>true</StripSymbols>
     <SelfContained>true</SelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
   </PropertyGroup>
@@ -20,20 +18,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="12.0.4" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.0.*" />
-    <PackageReference Include="Avalonia.Themes.Simple" Version="12.0.*" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\HyperMark.Web\HyperMark.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <AvaloniaResource Include="Resources\**" />
-  </ItemGroup>
-
-  <ItemGroup>
+    <!-- 复制图标到输出目录 -->
+    <Content Include="Resources\app.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <!-- 复制 Web 项目的 wwwroot 到输出目录 -->
     <Content Include="..\HyperMark.Web\wwwroot\**\*">
       <Link>wwwroot\%(RecursiveDir)%(Filename)%(Extension)</Link>

@@ -221,4 +221,53 @@ public interface IStorage
 
     #endregion
 
+    #region 图片操作
+
+    /// <summary>
+    /// 添加本地图片（存储文件并创建索引）
+    /// </summary>
+    public bool AddImage(Image image, Stream fileStream);
+
+    /// <summary>
+    /// 收藏远程图片链接（仅创建索引，不下载文件）
+    /// </summary>
+    public bool AddImageLink(Image image);
+
+    /// <summary>
+    /// 根据 ID 获取图片元信息
+    /// </summary>
+    public Image? GetImage(string id);
+
+    /// <summary>
+    /// 获取图片文件流（仅本地图片）
+    /// </summary>
+    public Stream? GetImageStream(string id);
+
+    /// <summary>
+    /// 更新图片元信息（标题、描述等）
+    /// </summary>
+    public bool UpdateImage(Image image);
+
+    /// <summary>
+    /// 删除图片（删除文件和索引）
+    /// </summary>
+    public bool DeleteImage(string id);
+
+    /// <summary>
+    /// 获取所有图片
+    /// </summary>
+    public List<Image> GetImages();
+
+    /// <summary>
+    /// 根据关键字搜索图片（匹配标题和描述）
+    /// </summary>
+    public List<Image> SearchImages(string keyword, int limit = 20);
+
+    /// <summary>
+    /// 检查图片是否已存在（基于 hash）
+    /// </summary>
+    public bool ExistsImage(string hash);
+
+    #endregion
+
 }

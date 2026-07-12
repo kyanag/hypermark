@@ -13,15 +13,12 @@ jobs:
     strategy:
       matrix:
         include:
-          - name: aot
-            artifact: desktop-aot
-            publish-args: -p:PublishAot=true -p:InvariantGlobalization=true -p:StripSymbols=true
-          - name: framework-dependent
-            artifact: desktop-framework-dependent
-            publish-args: -p:PublishAot=false -p:SelfContained=false
           - name: self-contained
             artifact: desktop-self-contained
-            publish-args: -p:PublishAot=false -p:SelfContained=true
+            publish-args: -p:SelfContained=true
+          - name: framework-dependent
+            artifact: desktop-framework-dependent
+            publish-args: -p:SelfContained=false
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -85,13 +82,11 @@ jobs:
 
             | 文件 | 说明 |
             |------|------|
-            | `HyperMark-desktop-aot.zip` | 桌面应用 AOT 版（推荐，无需安装 .NET，启动快） |
             | `HyperMark-desktop-self-contained.zip` | 桌面应用独立版（携带运行时，无需安装 .NET） |
             | `HyperMark-desktop-framework-dependent.zip` | 桌面应用框架依赖版（需安装 .NET 10.0，体积小） |
 
             ---
             ${{ steps.notes.outputs.body }}
           files: |
-            ./artifacts/desktop-aot/HyperMark-desktop-aot.zip
             ./artifacts/desktop-self-contained/HyperMark-desktop-self-contained.zip
             ./artifacts/desktop-framework-dependent/HyperMark-desktop-framework-dependent.zip

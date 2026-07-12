@@ -118,6 +118,20 @@ public class ActionLogger : IStorage
     public List<(string Domain, string Cname)> GetAllDomainCnames() => _inner.GetAllDomainCnames();
     public bool RemoveAllCnames() => _inner.RemoveAllCnames();
 
+    #region 图片操作
+
+    public bool AddImage(Image image, Stream fileStream) => _inner.AddImage(image, fileStream);
+    public bool AddImageLink(Image image) => _inner.AddImageLink(image);
+    public Image? GetImage(string id) => _inner.GetImage(id);
+    public Stream? GetImageStream(string id) => _inner.GetImageStream(id);
+    public bool UpdateImage(Image image) => _inner.UpdateImage(image);
+    public bool DeleteImage(string id) => _inner.DeleteImage(id);
+    public List<Image> GetImages() => _inner.GetImages();
+    public List<Image> SearchImages(string keyword, int limit = 20) => _inner.SearchImages(keyword, limit);
+    public bool ExistsImage(string hash) => _inner.ExistsImage(hash);
+
+    #endregion
+
     /// <summary>
     /// 从 links.actions 日志文件重建链接数据
     /// 清空当前链接数据，按日志顺序重放

@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using Avalonia;
 using HyperMark;
 using HyperMark.Config;
+using HyperMark.Storage;
 using HyperMark.Web;
 using Microsoft.AspNetCore.Builder;
 
@@ -10,6 +10,7 @@ namespace HyperMark.Desktop;
 internal static class Program
 {
     internal static WebApplication? App;
+    internal static CacheStorage? Cache;
     private static FileLogger? _fileLogger;
 
     [STAThread]
@@ -48,14 +49,19 @@ internal static class Program
 
         try
         {
+            // 创建 CacheStorage 实例（用于托盘菜单的重载数据功能）
+            Cache = new CacheStorage(new LocalStorage());
+
             // 创建 Web 服务（端口由 config.json 中的 http 字段控制）
-            App = WebHost.CreateApp(args);
+            App = WebHost.CreateApp(args, cacheStorage: Cache);
             App.StartAsync().GetAwaiter().GetResult();
 
             _fileLogger.LogError("Web 服务启动成功");
 
-            // 启动 Avalonia（含托盘图标，阻塞直到退出）
-            BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            // 启动 WinForms 托盘应用（阻塞直到退出）
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new TrayApplicationContext());
         }
         catch (Exception ex)
         {
@@ -94,9 +100,4 @@ internal static class Program
         _fileLogger?.LogError("未观察到的 Task 异常", e.Exception);
         e.SetObserved(); // 防止进程终止
     }
-
-    public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<App>()
-            .UsePlatformDetect()
-            .LogToTrace();
 }
