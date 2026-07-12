@@ -2,6 +2,8 @@
 
 增强版网页收藏工具，支持站点管理、URL 智能解析、链接收藏与分类管理。提供 Web 服务和 Windows 桌面应用两种运行模式。
 
+> 📖 **新手？** 请查看 [使用指南](USER_GUIDE.md) 获取完整的安装、配置和使用说明，包括浏览器插件的安装步骤。
+
 ## 功能特性
 
 - **站点管理**：以 JSON 格式定义站点元信息（域名、路由规则等）
@@ -9,6 +11,7 @@
 - **链接收藏**：支持书签增删查，后台异步解析链接
 - **分类管理**：支持多级树形分类，拖拽移动
 - **标签管理**：支持标签搜索、自动补全
+- **图片管理**：支持本地上传和远程链接收藏，基于内容 hash 去重
 - **收录状态**：No（未收录）、Half（部分匹配）、Full（完全匹配）
 - **操作日志**：记录写操作，支持数据恢复
 - **域名映射**：支持域名 CNAME 映射
@@ -17,7 +20,7 @@
 
 - .NET 10.0（LTS）
 - ASP.NET Core Minimal API
-- Avalonia UI 12.x（桌面端，支持 AOT 编译）
+- WinForms（桌面端，系统托盘应用）
 - 文件系统存储（无数据库依赖）
 
 ## 项目结构
@@ -25,14 +28,14 @@
 ```
 HyperMark.slnx
 ├── HyperMark/                  # 核心库（net10.0 类库）
-│   ├── Models/                 # 数据模型（Site, Link, Page, Route, Category, Tag）
+│   ├── Models/                 # 数据模型（Site, Link, Page, Route, Category, Tag, Image）
 │   ├── Matching/               # 路由匹配引擎
 │   ├── Parsers/                # URL 解析器
 │   └── Storage/                # 存储层（LocalStorage → CacheStorage → ActionLogger → Repository）
 ├── HyperMark.Web/              # Web 服务（net10.0，由 Desktop 承载）
 │   ├── Api/                    # API 端点定义
 │   └── wwwroot/                # 前端管理面板
-├── HyperMark.Desktop/          # Windows 桌面应用（net10.0-windows, Avalonia UI）
+├── HyperMark.Desktop/          # Windows 桌面应用（net10.0-windows, WinForms）
 └── HyperMark.Tests/            # 单元测试（xunit）
 ```
 
@@ -46,6 +49,8 @@ HyperMark.slnx
 ├── categories.json             # 分类列表
 ├── tags.json                   # 标签列表
 ├── domain_cnames.json          # 域名 CNAME 映射
+├── images.json                 # 图片索引文件
+├── images/                     # 本地图片文件存储
 ├── sites.actions               # 站点操作日志
 └── links.actions               # 链接操作日志
 ```
@@ -75,7 +80,7 @@ dotnet run --project HyperMark.Web
 dotnet run --project HyperMark.Desktop
 ```
 
-启动后出现在系统托盘，右键菜单可：暂停/启动服务、打开 Web 界面、打开数据目录、设置开机自启。基于 Avalonia UI 构建，支持 AOT 编译。
+启动后出现在系统托盘，右键菜单可：暂停/启动服务、打开 Web 界面、打开数据目录、设置开机自启。基于 WinForms 构建。
 
 ### 自定义配置
 
@@ -83,9 +88,23 @@ dotnet run --project HyperMark.Desktop
 
 ```json
 {
-  "http": "http://localhost:8080"
+  "http": "http://localhost:8080",
+  "apiKey": "首次启动自动生成的 API Key"
 }
 ```
+
+| 字段 | 说明 | 默认值 |
+|------|------|--------|
+| `http` | HTTP 监听地址 | `http://localhost:5000` |
+| `apiKey` | API 鉴权密钥（首次启动自动生成） | 自动生成 |
+| `autoStart` | 开机自动启动 | `false` |
+| `startMinimized` | 启动后最小化到托盘 | `false` |
+
+### API 安全
+
+服务采用 API Key 鉴权机制。首次启动时自动生成 API Key，保存在配置文件中。
+
+浏览器插件等客户端需要在配置中输入 API Key 后才能访问服务。详见 [API 文档](API.md)。
 
 ### 发布
 
@@ -94,16 +113,12 @@ dotnet run --project HyperMark.Desktop
 ./publish.ps1
 
 # 或手动发布
-dotnet publish HyperMark.Desktop/HyperMark.Desktop.csproj -c Release -o ./publish/dependent
-dotnet publish HyperMark.Desktop/HyperMark.Desktop.csproj -c Release --self-contained true -o ./publish/self-contained
-
-# AOT 编译（需在 csproj 中设置 PublishAot=true）
-dotnet publish HyperMark.Desktop/HyperMark.Desktop.csproj -c Release -r win-x64 -o ./publish/aot
+dotnet publish HyperMark.Desktop/HyperMark.Desktop.csproj -c Release -r win-x64 -o ./publish/self-contained
+dotnet publish HyperMark.Desktop/HyperMark.Desktop.csproj -c Release -r win-x64 -o ./publish/dependent -p:SelfContained=false
 ```
 
+- **Self-Contained 版本**：体积大，无需额外安装 .NET 运行时
 - **框架依赖版本**：体积小，需用户安装 .NET 运行时
-- **Self-Contained 版本**：体积大，无需额外安装
-- **AOT 版本**：原生编译，启动最快，体积适中
 
 ## API 参考
 
@@ -193,6 +208,19 @@ dotnet publish HyperMark.Desktop/HyperMark.Desktop.csproj -c Release -r win-x64 
 | `GET` | `/api/domain-cnames` | 获取所有映射 |
 | `POST` | `/api/domain-cnames` | 添加映射 |
 | `DELETE` | `/api/domain-cnames/{domain}` | 删除映射 |
+
+### 图片
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| `POST` | `/api/images` | 上传本地图片（multipart/form-data） |
+| `POST` | `/api/images/link` | 收藏远程图片链接 |
+| `GET` | `/api/images?limit=&offset=` | 获取图片列表（分页） |
+| `GET` | `/api/images/search?keyword=&limit=` | 搜索图片 |
+| `GET` | `/api/images/{id}` | 获取图片元信息 |
+| `GET` | `/api/images/{id}/file` | 获取图片文件（本地返回文件流，远程 302 重定向） |
+| `PUT` | `/api/images/{id}` | 更新图片元信息 |
+| `DELETE` | `/api/images/{id}` | 删除图片 |
 
 ### 管理（破坏性操作）
 
@@ -323,21 +351,27 @@ pip install scrapling
 
 ## curl 示例
 
+> 以下示例假设 API Key 为 `your-api-key`，实际使用时请替换为配置文件中的 `apiKey` 值。
+> 健康检查接口 `/api/health` 无需 API Key。
+
 ```bash
-# 健康检查
+# 健康检查（无需 API Key）
 curl http://localhost:5000/api/health
 
 # 收藏链接
 curl -X POST http://localhost:5000/api/mark \
   -H "Content-Type: application/json" \
+  -H "X-Api-Key: your-api-key" \
   -d '{"url": "https://github.com/user/repo", "title": "My Repo"}'
 
 # 检查是否已收藏
-curl "http://localhost:5000/api/is_marked?url=https%3A%2F%2Fgithub.com%2Fuser%2Frepo"
+curl -H "X-Api-Key: your-api-key" \
+  "http://localhost:5000/api/is_marked?url=https%3A%2F%2Fgithub.com%2Fuser%2Frepo"
 
 # 创建站点
 curl -X POST http://localhost:5000/api/sites \
   -H "Content-Type: application/json" \
+  -H "X-Api-Key: your-api-key" \
   -d '{
     "name": "github",
     "title": "GitHub",
@@ -355,12 +389,16 @@ curl -X POST http://localhost:5000/api/sites \
 # 创建分类
 curl -X POST http://localhost:5000/api/categories \
   -H "Content-Type: application/json" \
+  -H "X-Api-Key: your-api-key" \
   -d '{"name": "技术", "parentName": null}'
 
 # 解析 URL
-curl "http://localhost:5000/api/parse?url=https%3A%2F%2Fgithub.com%2Fuser%2Frepo"
+curl -H "X-Api-Key: your-api-key" \
+  "http://localhost:5000/api/parse?url=https%3A%2F%2Fgithub.com%2Fuser%2Frepo"
 
 # 查询链接（带筛选）
-curl "http://localhost:5000/api/links?route=repo/{owner}/{name}&tags=starred&tags=important"
-curl "http://localhost:5000/api/links?q=github"
+curl -H "X-Api-Key: your-api-key" \
+  "http://localhost:5000/api/links?route=repo/{owner}/{name}&tags=starred&tags=important"
+curl -H "X-Api-Key: your-api-key" \
+  "http://localhost:5000/api/links?q=github"
 ```

@@ -26,6 +26,12 @@ public class AppConfig
     [JsonPropertyName("startMinimized")]
     public bool StartMinimized { get; set; } = false;
 
+    /// <summary>
+    /// API 鉴权密钥，首次启动自动生成
+    /// </summary>
+    [JsonPropertyName("apiKey")]
+    public string? ApiKey { get; set; }
+
     private static AppConfig? _instance;
 
     /// <summary>
@@ -55,10 +61,45 @@ public class AppConfig
         var configPath = Path.Combine(DataDir, "config.json");
         if (!File.Exists(configPath))
         {
-            var defaultConfig = new AppConfig();
-            var json = JsonSerializer.Serialize(defaultConfig, HyperMarkJsonContext.Default.AppConfig);
+            var defaultConfig = new AppConfig
+            {
+                ApiKey = GenerateApiKey()
+            };
+            var json = JsonSerializer.Serialize(defaultConfig, HyperMarkJsonContext.Instance.AppConfig);
             File.WriteAllText(configPath, json + Environment.NewLine);
         }
+    }
+
+    /// <summary>
+    /// 重新生成 API Key 并保存到配置文件
+    /// </summary>
+    /// <returns>新生成的 API Key</returns>
+    public string RegenerateApiKey()
+    {
+        ApiKey = GenerateApiKey();
+        Save();
+        return ApiKey;
+    }
+
+    /// <summary>
+    /// 保存当前配置到文件
+    /// </summary>
+    public void Save()
+    {
+        var configPath = Path.Combine(DataDir, "config.json");
+        var json = JsonSerializer.Serialize(this, HyperMarkJsonContext.Instance.AppConfig);
+        File.WriteAllText(configPath, json + Environment.NewLine);
+    }
+
+    /// <summary>
+    /// 生成随机 API Key（32 位 hex 字符串）
+    /// </summary>
+    private static string GenerateApiKey()
+    {
+        var bytes = new byte[16];
+        using var rng = System.Security.Cryptography.RandomNumberGenerator.Create();
+        rng.GetBytes(bytes);
+        return Convert.ToHexString(bytes).ToLowerInvariant();
     }
 
     /// <summary>

@@ -9,12 +9,13 @@ HyperMark 是一个增强版网页收藏工具，支持 Web 服务和 Windows �
 - **链接管理**：根据域名及站点 homepage 匹配站点，通过路由解析 URL 得到标准化信息
 - **分类管理**：支持多级树形分类
 - **标签管理**：支持标签搜索、自动补全
+- **图片管理**：支持本地上传和远程链接收藏，基于内容 hash 去重
 
 ## 技术栈
 
 - .NET 10.0
 - C# ASP.NET Core Minimal API
-- Avalonia UI 11.x（桌面端，支持 AOT）
+- WinForms（桌面端，系统托盘应用）
 - 文件系统存储（无数据库依赖）
 
 ## 解决方案结构
@@ -23,7 +24,7 @@ HyperMark 是一个增强版网页收藏工具，支持 Web 服务和 Windows �
 HyperMark.slnx
 ├── HyperMark/              # 核心库（net10.0 类库）
 ├── HyperMark.Web/          # Web 服务（net10.0，由 Desktop 承载）
-├── HyperMark.Desktop/      # Windows 桌面应用（net10.0-windows, Avalonia UI）
+├── HyperMark.Desktop/      # Windows 桌面应用（net10.0-windows, WinForms）
 └── HyperMark.Tests/        # 单元测试（xunit）
 ```
 
@@ -50,7 +51,8 @@ HyperMark/
 │   ├── Tag.cs                   # 标签模型
 │   ├── BuiltInTags.cs           # 内置标签定义（system:page, system:nosite）
 │   ├── Fallback.cs              # 兜底站点和路由定义
-│   └── SiteDomain.cs            # 域名-站点映射
+│   ├── SiteDomain.cs            # 域名-站点映射
+│   └── Image.cs                 # 图片收藏模型（Image + ImageIndex）
 ├── Parsers/
 │   └── UrlParser.cs             # URL 解析器
 └── Storage/
@@ -76,6 +78,7 @@ HyperMark.Web/
 │   ├── CategoriesEndpoints.cs   # /api/categories CRUD + move
 │   ├── TagsEndpoints.cs         # /api/tags CRUD + autocomplete
 │   ├── DomainCnameEndpoints.cs  # /api/domain-cnames CRUD
+│   ├── ImagesEndpoints.cs       # /api/images CRUD + 上传 + 搜索
 │   └── AdminEndpoints.cs        # /admin 破坏性操作
 └── wwwroot/
     └── index.html               # 单页管理面板（纯 HTML/CSS/JS）
@@ -85,9 +88,8 @@ HyperMark.Web/
 
 ```
 HyperMark.Desktop/
-├── Program.cs                   # Avalonia 入口，单实例检查，承载 Web 服务
-├── App.axaml / App.axaml.cs     # Avalonia 应用定义
-├── TrayIconManager.cs           # 系统托盘管理器（Avalonia NativeMenu）
+├── Program.cs                   # 入口，单实例检查，承载 Web 服务
+├── TrayApplicationContext.cs    # WinForms 托盘应用（NotifyIcon + ContextMenuStrip）
 ├── StartupManager.cs            # 注册表开机自启管理
 └── Resources/
     └── app.ico
@@ -97,12 +99,14 @@ HyperMark.Desktop/
 
 ```
 ~/.hypermark/                          # 用户数据目录
-├── config.json                        # 配置文件（http, autoStart, startMinimized）
+├── config.json                        # 配置文件（http, apiKey, autoStart, startMinimized）
 ├── sites/{name}.json                  # 站点定义文件
 ├── bookmarks/[分类路径]/{title}_{ts}.json  # 链接收藏文件
 ├── categories.json                    # 分类列表（JSON 数组）
 ├── tags.json                          # 标签列表（JSON 数组）
 ├── domain_cnames.json                 # 域名 CNAME 映射（JSON 字典）
+├── images.json                        # 图片索引文件（ImageIndex 结构）
+├── images/                            # 本地图片文件存储目录（按 hash 前两级分目录）
 ├── sites.actions                      # 站点操作日志
 └── links.actions                      # 链接操作日志
 
@@ -111,6 +115,32 @@ HyperMark.Desktop/
 └── _error.log                         # 错误日志
 ```
 
+## API 安全
+
+服务采用 **API Key 鉴权**机制保护 `/api/*` 接口（`/api/health` 除外）。
+
+### 配置
+
+首次启动时自动生成 API Key，保存在 `~/.hypermark/config.json` 的 `apiKey` 字段。
+
+### 使用方式
+
+客户端请求需携带 API Key，支持两种传递方式：
+
+```bash
+# 方式 1：Header（推荐）
+curl -H "X-Api-Key: your-api-key" http://localhost:5000/api/links
+
+# 方式 2：Query 参数
+curl "http://localhost:5000/api/links?api_key=your-api-key"
+```
+
+### 安全说明
+
+- 未携带或错误的 API Key 将返回 `401 Unauthorized`
+- 健康检查接口 `/api/health` 无需鉴权
+- 浏览器插件需在配置中输入 API Key 后才能访问
+
 ## 核心数据模型
 
 1. **Site（站点）**：JSON 格式，包含 title, name, homepage, domains, routes, vars
@@ -118,6 +148,7 @@ HyperMark.Desktop/
 3. **Page（页面元信息）**：解析后的标准化信息，作为 Link 的可选属性
 4. **Route（路由）**：URL 匹配规则，支持 `{param}` 占位符
 5. **Category（分类）**：树形结构，通过 ParentId 实现层级关系
+6. **Image（图片）**：基于内容 hash 去重，支持本地文件和远程链接，包含 title/description/sourceUrl 等元信息
 
 ## 存储层架构
 
@@ -146,8 +177,22 @@ dotnet run --project HyperMark.Desktop          # 桌面应用模式
 ## 打包
 
 ```bash
+# 独立版（携带运行时，无需安装 .NET）
 dotnet publish HyperMark.Desktop/HyperMark.Desktop.csproj -c Release -r win-x64 -o ./publish-desktop
-# 支持 AOT 编译（PublishAot=true）
+
+# 框架依赖版（需安装 .NET 10.0，体积小）
+dotnet publish HyperMark.Desktop/HyperMark.Desktop.csproj -c Release -r win-x64 -o ./publish-desktop -p:SelfContained=false
+```
+
+### GitHub Actions 自动打包
+
+推送 `v*` 标签自动触发 Release 构建，生成三个版本：
+- `desktop-aot.zip` — AOT 编译版
+- `desktop-self-contained.zip` — 独立版（携带运行时）
+- `desktop-framework-dependent.zip` — 框架依赖版
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
 ```
 
 ## 开发参考

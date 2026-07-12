@@ -249,9 +249,10 @@ public class UrlParser
         }
 
         // 构建标准 URL：合并内置参数到新字典，不污染 Page.Args
+        var host = Fallback.IsFallbackSite(site.Name) ? uri.Host : $"[{site.Name}]";
         var stdArgs = MergeBuiltInUrlArgs(uri, args);
         var stdPath = RouteMatcher.BuildStdUrl(route, stdArgs);
-        var stdUrl = $"{uri.Scheme}://{site.Name}{stdPath}";
+        var stdUrl = $"{uri.Scheme}://{uri.Host}{stdPath}";
 
         // 转换为 Dictionary<string, string>
         var stringArgs = args.ToDictionary(kvp => kvp.Key, kvp => kvp.Value?.ToString() ?? string.Empty);
@@ -265,7 +266,7 @@ public class UrlParser
             CreateAt = DateTime.Now,
             Site = site.Name,
             Route = route.Name,
-            HyperId = $"{site.Name}://{stdUrl}"
+            HyperId = $"{uri.Scheme}://{host}/{stdPath.TrimStart('/')}"
         };
     }
 }

@@ -5,9 +5,12 @@
 *.user
 *.DotSettings.user
 
+Dev.md
+
 # Build output
 bin/
 obj/
+artifacts/
 
 # Publish output
 /publish/

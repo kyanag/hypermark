@@ -21,6 +21,7 @@ public class CacheStorage : IStorage
     private readonly Dictionary<string, List<Link>> _linksByCategory = new();
     private readonly Dictionary<string, List<Link>> _linksBySite = new();
     private readonly Dictionary<string, List<Link>> _linksByTag = new();
+    private readonly Dictionary<string, Image> _imagesById = new();
 
     private bool _loaded;
 
@@ -51,6 +52,9 @@ public class CacheStorage : IStorage
 
             var allLinks = _inner.GetLinks();
             foreach (var link in allLinks) AddLinkToIndex(link);
+
+            var allImages = _inner.GetImages();
+            foreach (var img in allImages) _imagesById[img.Id] = img;
 
             _loaded = true;
         }
@@ -290,7 +294,9 @@ public class CacheStorage : IStorage
         EnsureLoaded();
         lock (_lock)
         {
-            var key = category ?? "";
+            if (category == null)
+                return _linksByCategory.Values.SelectMany(l => l).DistinctBy(l => l.Url).OrderByDescending(l => l.CreatedAt).ToList();
+            var key = category;
             if (_linksByCategory.TryGetValue(key, out var list))
                 return list.OrderByDescending(l => l.CreatedAt).ToList();
             return new List<Link>();
@@ -564,6 +570,75 @@ public class CacheStorage : IStorage
 
     #endregion
 
+    #region 图片操作
+
+    public bool AddImage(Image image, Stream fileStream)
+    {
+        if (!_inner.AddImage(image, fileStream)) return false;
+        lock (_lock) _imagesById[image.Id] = image;
+        return true;
+    }
+
+    public bool AddImageLink(Image image)
+    {
+        if (!_inner.AddImageLink(image)) return false;
+        lock (_lock) _imagesById[image.Id] = image;
+        return true;
+    }
+
+    public Image? GetImage(string id)
+    {
+        EnsureLoaded();
+        lock (_lock) return _imagesById.TryGetValue(id, out var img) ? img : null;
+    }
+
+    public Stream? GetImageStream(string id)
+    {
+        return _inner.GetImageStream(id);
+    }
+
+    public bool UpdateImage(Image image)
+    {
+        if (!_inner.UpdateImage(image)) return false;
+        lock (_lock) _imagesById[image.Id] = image;
+        return true;
+    }
+
+    public bool DeleteImage(string id)
+    {
+        if (!_inner.DeleteImage(id)) return false;
+        lock (_lock) _imagesById.Remove(id);
+        return true;
+    }
+
+    public List<Image> GetImages()
+    {
+        EnsureLoaded();
+        lock (_lock) return _imagesById.Values.OrderByDescending(i => i.CreatedAt).ToList();
+    }
+
+    public List<Image> SearchImages(string keyword, int limit = 20)
+    {
+        EnsureLoaded();
+        lock (_lock)
+        {
+            return _imagesById.Values
+                .Where(i => i.Title.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
+                           i.Description.Contains(keyword, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(i => i.CreatedAt)
+                .Take(limit)
+                .ToList();
+        }
+    }
+
+    public bool ExistsImage(string hash)
+    {
+        EnsureLoaded();
+        lock (_lock) return _imagesById.Values.Any(i => i.Hash == hash);
+    }
+
+    #endregion
+
     public void Reload()
     {
         lock (_lock)
@@ -576,6 +651,7 @@ public class CacheStorage : IStorage
             _linksByCategory.Clear();
             _linksBySite.Clear();
             _linksByTag.Clear();
+            _imagesById.Clear();
             _loaded = false;
         }
         EnsureLoaded();

@@ -52,7 +52,7 @@ public static class ParseEndpoints
             if (body?.Urls is { Count: > 0 })
                 links = body.Urls.Select(u => repo.GetLinkByUrl(u)).Where(l => l != null).ToList()!;
             else
-                links = repo.GetLinks().Where(l => l.Page is null).ToList();
+                links = repo.GetLinks();
 
             int success = 0, failed = 0;
             foreach (var link in links)
