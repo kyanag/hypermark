@@ -1,0 +1,831 @@
+/**
+ * Admin 页面自定义样式
+ *
+ * Bootstrap 未覆盖或需要覆盖的部分：
+ * - 顶部导航栏
+ * - JSON 编辑器
+ * - 标签多选下拉
+ * - Toast 提示
+ */
+
+/* ========================
+   布局
+   ======================== */
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+/* ========================
+   顶部导航
+   ======================== */
+
+.nav-top {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  background: #1a1a2e;
+  color: #eee;
+  padding: 0 20px;
+  flex-shrink: 0;
+}
+
+.nav-brand h1 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.nav-horizontal {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  height: 100%;
+}
+
+.nav-horizontal .nav-item {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  height: 100%;
+  cursor: pointer;
+  transition: background 0.2s;
+  font-size: 14px;
+  color: #ccc;
+  text-decoration: none;
+  position: relative;
+}
+
+.nav-horizontal .nav-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.nav-horizontal .nav-item.active {
+  color: #fff;
+  border-bottom: 3px solid #4f8cff;
+}
+
+.nav-horizontal .nav-item svg {
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+
+/* ========================
+   左侧筛选面板
+   ======================== */
+
+.links-layout {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+.filter-panel {
+  width: 240px;
+  min-width: 240px;
+  border: 1px solid #dee2e6;
+  padding: 12px 16px;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.filter-section {
+  margin-bottom: 16px;
+}
+
+.filter-section:last-child {
+  margin-bottom: 0;
+}
+
+.filter-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6c757d;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.links-content {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* 分类树（侧边栏内） */
+.filter-category-tree {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.filter-category-tree .tree-node-content {
+  padding: 4px 8px;
+  font-size: 13px;
+}
+
+.filter-category-tree .tree-toggle {
+  width: 16px;
+  height: 16px;
+}
+
+.filter-category-tree .tree-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.filter-category-tree .tree-label {
+  font-size: 13px;
+}
+
+.filter-category-tree .filter-cat-all {
+  padding: 4px 8px;
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 4px;
+  color: #495057;
+  margin-bottom: 2px;
+}
+
+.filter-category-tree .filter-cat-all:hover {
+  background: #f8f9fa;
+}
+
+.filter-category-tree .filter-cat-all.active {
+  background: #e3f2fd;
+  color: #1976d2;
+  font-weight: 500;
+}
+
+.filter-category-tree .tree-node-content.active {
+  background: #e3f2fd;
+  color: #1976d2;
+  font-weight: 500;
+}
+
+/* 标签按钮组 */
+.filter-tag-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  font-size: 12px;
+  border: 1px solid #dee2e6;
+  border-radius: 12px;
+  cursor: pointer;
+  color: #495057;
+  background: #fff;
+  transition: all 0.15s;
+  user-select: none;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-tag:hover {
+  border-color: #4f8cff;
+  color: #4f8cff;
+}
+
+.filter-tag.active {
+  background: #e3f2fd;
+  border-color: #4f8cff;
+  color: #1976d2;
+  font-weight: 500;
+}
+
+/* ========================
+   JSON 编辑器
+   ======================== */
+
+.json-editor {
+  font-family: "Cascadia Code", "Fira Code", "Consolas", "Monaco", monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  tab-size: 2;
+  white-space: pre;
+  overflow-wrap: normal;
+  overflow-x: auto;
+  background: #1e1e1e;
+  color: #d4d4d4;
+  border: 1px solid #333;
+  padding: 12px;
+  min-height: 400px;
+}
+
+.json-editor:focus {
+  border-color: #4f8cff;
+  outline: none;
+}
+
+.json-editor-toolbar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.json-editor-status {
+  font-size: 12px;
+  margin-top: 4px;
+  min-height: 18px;
+}
+
+.json-editor-status.valid {
+  color: #4caf50;
+}
+
+.json-editor-status.invalid {
+  color: #e74c3c;
+}
+
+/* ========================
+   Toast 提示
+   ======================== */
+
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 1080;
+}
+
+.toast-msg {
+  background: #333;
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-size: 14px;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all 0.3s;
+  pointer-events: none;
+}
+
+.toast-msg.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ========================
+   链接表格
+   ======================== */
+
+/* 表格列宽 */
+.col-check {
+  width: 40px;
+  min-width: 40px;
+}
+
+.col-category {
+  width: 96px; /* 6个汉字宽度 */
+  min-width: 96px;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.col-route {
+  width: 128px; /* 8个汉字宽度 */
+  min-width: 128px;
+  max-width: 128px;
+}
+
+.col-time {
+  width: 120px; /* 6个中文字符宽度 */
+  min-width: 120px;
+  max-width: 120px;
+}
+
+.col-action {
+  width: 116px;
+  min-width: 116px;
+}
+
+.col-action .btn {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.link-edit-url {
+  padding-left: 0;
+  word-break: break-all;
+  white-space: normal;
+  font-size: 12px;
+}
+
+.time-cell .time-date {
+  display: block;
+  color: #212529;
+  font-size: 14px;
+}
+
+.time-date{
+  line-height: 1.8;
+}
+
+.time-cell .time-time {
+  display: block;
+  color: #6c757d;
+  font-size: 12px;
+}
+
+/* 分类、路由、时间、操作列居中 */
+.col-category,
+.col-route,
+.col-time,
+.col-action {
+  text-align: center;
+}
+
+th.col-category,
+th.col-route,
+th.col-time,
+th.col-action {
+  text-align: center;
+}
+
+.link-title-cell {
+  max-width: 320px;
+}
+
+.link-title-cell a {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-title-cell .hyperid {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ========================
+   分类与标签
+   ======================== */
+
+.category-name-cell {
+  white-space: nowrap;
+}
+
+.category-indent {
+  display: inline-block;
+  margin-right: 6px;
+  color: #adb5bd;
+}
+
+.category-name {
+  font-weight: 500;
+}
+
+.category-actions .btn {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.tag-list {
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.tag-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.tag-item-main {
+  min-width: 0;
+}
+
+.tag-item-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag-item-title {
+  margin-top: 2px;
+  color: #6c757d;
+  font-size: 12px;
+}
+
+.tag-item-actions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+}
+
+.tag-item-actions .btn {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+/* ========================
+   模态框覆盖层
+   使用 Bootstrap 原生 modal 样式
+   ======================== */
+
+.modal-overlay.modal {
+  /* 覆盖 Bootstrap 的 display:none，用 show 类控制显示 */
+  display: none;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.modal-overlay.modal.show {
+  display: block;
+}
+
+/* ========================
+   树形视图
+   ======================== */
+
+.view-toggle .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.view-toggle .btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 链接管理页面布局 */
+#page-links {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 56px - 48px); /* 减去顶部导航和 main 的 padding */
+}
+
+#table-view {
+  overflow: hidden;
+}
+
+#batch-bar {
+  align-items: center;
+  gap: 8px;
+}
+
+/* 树形视图卡片 */
+#tree-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#tree-view .card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* 树形容器 */
+.tree-container {
+  flex: 1;
+  padding: 8px 0;
+  min-height: 200px;
+  overflow-y: auto;
+}
+
+.tree-loading,
+.tree-empty {
+  padding: 20px;
+  text-align: center;
+  color: #6c757d;
+}
+
+/* 树节点 */
+.tree-node {
+  user-select: none;
+}
+
+.tree-node-content {
+  display: flex;
+  align-items: center;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+  gap: 4px;
+}
+
+.tree-node-content:hover {
+  background-color: #f8f9fa;
+}
+
+.tree-node.selected > .tree-node-content {
+  background-color: #e3f2fd;
+  color: #1976d2;
+}
+
+/* 展开/折叠按钮 */
+.tree-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: #6c757d;
+  transition: transform 0.2s;
+}
+
+.tree-toggle:hover {
+  color: #212529;
+}
+
+.tree-toggle-spacer {
+  display: inline-block;
+  width: 20px;
+  flex-shrink: 0;
+}
+
+/* 图标 */
+.tree-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: #6c757d;
+}
+
+.tree-branch > .tree-node-content > .tree-icon {
+  color: #ffc107;
+}
+
+.tree-leaf > .tree-node-content > .tree-icon {
+  color: #17a2b8;
+}
+
+/* 标签 */
+.tree-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+/* 计数 */
+.tree-count {
+  font-size: 12px;
+  color: #6c757d;
+  margin-left: 4px;
+}
+
+/* URL */
+.tree-url {
+  font-size: 12px;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-left: auto;
+  padding-left: 8px;
+}
+
+/* 子节点容器 */
+.tree-children {
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+}
+
+.tree-children.collapsed {
+  max-height: 0;
+}
+
+.tree-children.expanded {
+  max-height: none;
+}
+
+/* 拖拽状态 */
+.tree-node[draggable] {
+  cursor: grab;
+}
+
+.tree-node[draggable]:active {
+  cursor: grabbing;
+}
+
+.tree-dragging {
+  opacity: 0.5;
+}
+
+.tree-drop-target > .tree-node-content {
+  background-color: #e8f5e9;
+  border: 1px dashed #4caf50;
+  border-radius: 4px;
+}
+
+/* 加载动画 */
+.tree-loading-icon {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ========================
+   右键菜单
+   ======================== */
+
+.context-menu {
+  position: fixed;
+  z-index: 1050;
+  min-width: 180px;
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  padding: 4px 0;
+}
+
+.context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #212529;
+  transition: background-color 0.15s;
+}
+
+.context-menu-item:hover {
+  background-color: #f8f9fa;
+}
+
+.context-menu-item.danger {
+  color: #dc3545;
+}
+
+.context-menu-item.danger:hover {
+  background-color: #fef2f2;
+}
+
+.context-menu-icon {
+  width: 16px;
+  text-align: center;
+}
+
+.context-menu-divider {
+  height: 1px;
+  background: #dee2e6;
+  margin: 4px 0;
+}
+
+/* ========================
+   统计模态框
+   ======================== */
+
+.stats-content {
+  font-size: 14px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.stats-item {
+  text-align: center;
+  padding: 16px;
+  background: #f8f9fa;
+  border-radius: 8px;
+}
+
+.stats-value {
+  font-size: 24px;
+  font-weight: 600;
+  color: #1976d2;
+}
+
+.stats-label {
+  font-size: 12px;
+  color: #6c757d;
+  margin-top: 4px;
+}
+
+.stats-category-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.stats-category-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.stats-category-item:last-child {
+  border-bottom: none;
+}
+
+.stats-category-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-category-count {
+  font-weight: 500;
+  color: #1976d2;
+  margin-left: 8px;
+}
+
+.stats-link-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stats-link-row {
+  display: flex;
+  gap: 8px;
+}
+
+.stats-link-label {
+  font-weight: 500;
+  min-width: 80px;
+  color: #6c757d;
+}
+
+.stats-link-value {
+  flex: 1;
+  word-break: break-all;
+}
+
+.stats-link-url {
+  color: #1976d2;
+  text-decoration: none;
+}
+
+.stats-link-url:hover {
+  text-decoration: underline;
+}
+
+/* ========================
+   解析测试页面
+   ======================== */
+
+#page-parse .card-header {
+  font-weight: 500;
+}
+
+#page-parse table th {
+  width: 6.5rem;
+  color: #6c757d;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.parse-value {
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+
+.parse-json {
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 12px;
+  line-height: 1.6;
+  max-height: 24rem;
+  overflow: auto;
+  margin-bottom: 0;
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+

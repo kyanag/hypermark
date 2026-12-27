@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HyperMark</title>
+</head>
+<body>
+  <div id="app" class="d-flex flex-column gap-2 p-3">
+    <header id="popup-header" class="d-flex align-items-center justify-content-between">
+      <span class="brand fw-semibold fs-6">HyperMark</span>
+      <div class="header-right d-flex align-items-center gap-1">
+        <button id="health-btn" class="btn btn-sm btn-light p-1 d-inline-flex align-items-center justify-content-center" type="button" title="检查后端服务" aria-label="检查后端服务">
+          <span id="health-dot" class="health-dot is-checking"></span>
+        </button>
+        <button id="admin-btn" class="btn btn-sm btn-light p-1 d-inline-flex align-items-center justify-content-center" type="button" title="管理页面" aria-label="打开管理页面">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+        </button>
+        <button id="settings-btn" class="btn btn-sm btn-light p-1 d-inline-flex align-items-center justify-content-center" type="button" title="设置" aria-label="打开设置">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6h.09A1.7 1.7 0 0 0 10 3.05V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="api-key-warning" class="alert alert-warning d-flex align-items-center justify-content-between py-2 px-3 mb-0 d-none">
+      <span class="small">⚠️ 请先配置 API Key</span>
+      <button id="go-settings-btn" class="btn btn-link btn-sm p-0" type="button">去设置</button>
+    </div>
+
+    <div id="current-site" class="border p-2 bg-body-tertiary d-flex flex-column gap-1">
+      <div class="current-row d-flex align-items-center gap-2">
+        <span id="current-domain" class="text-truncate flex-grow-1 text-secondary">加载中...</span>
+        <div id="page-status" class="page-status d-flex align-items-center gap-1 small text-secondary" data-state="loading">
+          <span class="status-dot rounded-circle"></span>
+          <span id="page-status-text" class="text-truncate">检查收藏状态…</span>
+        </div>
+        <span id="current-badge" class="badge text-bg-danger d-none">已隐藏</span>
+        <button id="restore-btn" class="btn btn-primary btn-sm d-none" type="button">恢复显示</button>
+      </div>
+      <div id="current-hint" class="current-hint small text-secondary d-none"></div>
+    </div>
+
+    <div id="blocklist-section" class="border-top pt-2">
+      <div class="section-head d-flex align-items-center gap-2 mb-2">
+        <span id="blocklist-header" class="small text-secondary">屏蔽列表</span>
+        <span id="blocklist-count" class="badge rounded-pill text-bg-secondary">0</span>
+      </div>
+      <div class="input-group input-group-sm">
+        <input type="text" id="blocklist-input" class="form-control" placeholder="example.com 或 *.example.com" autocomplete="off" spellcheck="false" />
+        <button id="add-btn" class="btn btn-primary" type="button" disabled>添加</button>
+      </div>
+      <div id="blocklist-error" class="text-danger small mt-1 d-none" role="alert"></div>
+      <div class="form-text">支持 *.example.com、192.168.*</div>
+      <div id="blocklist-items" class="list-group list-group-flush mt-1"></div>
+    </div>
+
+    <div id="popup-status" class="popup-status alert d-flex align-items-center justify-content-between py-1 px-2 mb-0 d-none" role="status" aria-live="polite">
+      <span id="popup-status-text" class="small"></span>
+      <button id="popup-status-action" class="btn btn-link btn-sm p-0 d-none" type="button">撤销</button>
+    </div>
+  </div>
+  <script type="module" src="./popup.ts"></script>
+</body>
+</html>

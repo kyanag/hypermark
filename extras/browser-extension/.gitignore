@@ -1,0 +1,5 @@
+node_modules/
+dist/
+
+# 本地设计稿 / 临时预览（不提交，也不删除）
+preview/

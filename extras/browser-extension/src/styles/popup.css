@@ -1,0 +1,93 @@
+@import "./bootstrap-subset.css";
+@import "./tokens.css";
+
+/* popup 只保留 Bootstrap 覆盖不到的部分，其余全部使用 Bootstrap 5 组件与工具类 */
+
+body {
+  width: 280px;
+  font-family: var(--hm-font-sans);
+  font-size: var(--hm-fs-body);
+}
+
+/* ---- 当前站点卡片 ---- */
+
+#current-site {
+  border-radius: 6px;
+}
+
+/* 同一行内域名和状态都可能需要省略号 */
+#current-domain,
+.page-status {
+  min-width: 0;
+}
+
+/* ---- 后端健康状态点 ---- */
+
+.health-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bs-secondary);
+  transition: background 0.2s ease;
+}
+
+.health-dot.is-ok {
+  background: var(--bs-success);
+}
+
+.health-dot.is-error {
+  background: var(--bs-danger);
+}
+
+.health-dot.is-checking {
+  animation: hm-pulse 1s ease-in-out infinite;
+}
+
+@keyframes hm-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+/* ---- 当前页收藏状态 ---- */
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  background: var(--bs-secondary);
+}
+
+.page-status[data-state="marked"] {
+  color: var(--bs-body-color);
+}
+
+.page-status[data-state="marked"] .status-dot {
+  background: var(--bs-success);
+}
+
+.page-status[data-state="error"] {
+  color: var(--bs-danger);
+}
+
+.page-status[data-state="error"] .status-dot {
+  background: var(--bs-danger);
+}
+
+.page-status[data-state="loading"] .status-dot {
+  animation: hm-pulse 1s ease-in-out infinite;
+}
+
+/* ---- 屏蔽列表滚动区 ---- */
+
+#blocklist-items {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .health-dot.is-checking,
+  .page-status[data-state="loading"] .status-dot {
+    animation: none;
+    opacity: 0.7;
+  }
+}

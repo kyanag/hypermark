@@ -1,0 +1,93 @@
+/*
+ * HyperMark 统一 UI 设计令牌
+ *
+ * 同时供普通页面与 Shadow DOM 使用：
+ * - 普通页面（popup）：:root 生效，:host 被忽略
+ * - Shadow DOM（content 组件）：:host 生效，:root 不匹配
+ *
+ * 数值对齐 Bootstrap 5 设计语言（颜色、圆角、间距、字体栈），
+ * 组件不要自己发明颜色，统一从这里取。
+ */
+
+:root,
+:host {
+  color-scheme: light dark;
+
+  /* ---- 字体与字号 ---- */
+  --hm-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans",
+    "Liberation Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol", "Noto Color Emoji";
+  --hm-fs-title: 15px;
+  --hm-fs-body: 13px;
+  --hm-fs-small: 12px;
+  --hm-fs-caption: 11px;
+  --hm-fs-micro: 10px;
+
+  /* ---- 圆角：大=浮层，中=卡片/输入框/列表项，小=小按钮/徽标 ---- */
+  --hm-radius-lg: 1rem;      /* 16px，对应 Bootstrap rounded-4 */
+  --hm-radius-md: 0.5rem;    /* 8px，对应 rounded-3 */
+  --hm-radius-sm: 0.375rem;  /* 6px，Bootstrap 组件默认圆角 */
+  --hm-radius-pill: 50rem;   /* 对应 rounded-pill */
+
+  /* ---- 动效 ---- */
+  --hm-motion-fast: 140ms;
+  --hm-motion-base: 200ms;
+  --hm-motion-slow: 240ms;
+
+  /* ---- 颜色：浅色（对齐 Bootstrap 5 默认主题） ---- */
+  --hm-color-title: #212529;
+  --hm-color-text: #212529;
+  --hm-color-muted: #6c757d;
+  --hm-color-dim: #adb5bd;
+  --hm-color-accent: #0d6efd;
+  --hm-color-accent-soft: rgba(13, 110, 253, 0.1);
+  --hm-color-accent-glow: rgba(13, 110, 253, 0.35);
+  --hm-color-on-accent: #ffffff;
+  --hm-color-success: #198754;
+  --hm-color-success-soft: rgba(25, 135, 84, 0.35);
+  --hm-color-success-bg: rgba(25, 135, 84, 0.08);
+  --hm-color-danger: #dc3545;
+  --hm-color-warning: #ffc107;
+  --hm-color-line: #dee2e6;
+  --hm-color-line-soft: #e9ecef;
+  --hm-color-surface: #ffffff;
+  --hm-color-surface-soft: #f8f9fa;
+  --hm-color-surface-sunken: #f1f3f5;
+  --hm-color-glass: linear-gradient(160deg, rgba(255, 255, 255, 0.96), rgba(248, 249, 250, 0.94));
+  --hm-color-hover: rgba(13, 110, 253, 0.08);
+  --hm-color-scroll: rgba(108, 117, 125, 0.3);
+  --hm-shadow-panel: 0 22px 56px rgba(33, 37, 41, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --hm-shadow-edge: -8px 18px 44px rgba(33, 37, 41, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --hm-shadow-float: 6px 8px 24px rgba(33, 37, 41, 0.18);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root,
+  :host {
+    /* ---- 颜色：深色（对齐 Bootstrap 5.3 深色主题） ---- */
+    --hm-color-title: #ffffff;
+    --hm-color-text: #dee2e6;
+    --hm-color-muted: #adb5bd;
+    --hm-color-dim: #6c757d;
+    --hm-color-accent: #6ea8fe;
+    --hm-color-accent-soft: rgba(110, 168, 254, 0.16);
+    --hm-color-accent-glow: rgba(110, 168, 254, 0.55);
+    --hm-color-on-accent: #000000;
+    --hm-color-success: #75b798;
+    --hm-color-success-soft: rgba(117, 183, 152, 0.5);
+    --hm-color-success-bg: rgba(117, 183, 152, 0.14);
+    --hm-color-danger: #ea868f;
+    --hm-color-warning: #ffda6a;
+    --hm-color-line: #495057;
+    --hm-color-line-soft: rgba(255, 255, 255, 0.1);
+    --hm-color-surface: #212529;
+    --hm-color-surface-soft: #2b3035;
+    --hm-color-surface-sunken: rgba(0, 0, 0, 0.3);
+    --hm-color-glass: linear-gradient(160deg, rgba(52, 58, 64, 0.92), rgba(33, 37, 41, 0.95));
+    --hm-color-hover: rgba(110, 168, 254, 0.14);
+    --hm-color-scroll: rgba(173, 181, 189, 0.3);
+    --hm-shadow-panel: 0 22px 56px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --hm-shadow-edge: -8px 18px 48px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --hm-shadow-float: 6px 8px 24px rgba(0, 0, 0, 0.45);
+  }
+}
