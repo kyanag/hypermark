@@ -1,11 +1,12 @@
 using System.Text.Json;
+using HyperMark.Config;
 using HyperMark.Models;
 
 namespace HyperMark.Storage;
 
 /// <summary>
 /// 操作日志装饰器
-/// 包装任意 IStorage，将写操作记录到 actions 文件，用于数据恢复
+/// 包装任意 IStorage，将写操作记录到 ~/.hypermark/actions/ 下的 actions 文件，用于数据恢复
 /// </summary>
 public class ActionLogger : IStorage
 {
@@ -19,7 +20,7 @@ public class ActionLogger : IStorage
     public ActionLogger(IStorage inner, string? basePath = null)
     {
         _inner = inner;
-        basePath ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".hypermark");
+        basePath ??= AppConfig.ActionsDir;
         Directory.CreateDirectory(basePath);
         _siteLogPath = Path.Combine(basePath, "sites.actions");
         _linkLogPath = Path.Combine(basePath, "links.actions");
@@ -31,6 +32,16 @@ public class ActionLogger : IStorage
         if (result)
         {
             Log(_siteLogPath, "add_site", $"{{\"Name\":\"{EscapeJson(site.Name)}\"}}");
+        }
+        return result;
+    }
+
+    public bool UpdateSite(Site site)
+    {
+        var result = _inner.UpdateSite(site);
+        if (result)
+        {
+            Log(_siteLogPath, "update_site", $"{{\"Name\":\"{EscapeJson(site.Name)}\"}}");
         }
         return result;
     }
@@ -117,20 +128,6 @@ public class ActionLogger : IStorage
     public List<string> GetDomainsByCname(string cname) => _inner.GetDomainsByCname(cname);
     public List<(string Domain, string Cname)> GetAllDomainCnames() => _inner.GetAllDomainCnames();
     public bool RemoveAllCnames() => _inner.RemoveAllCnames();
-
-    #region 图片操作
-
-    public bool AddImage(Image image, Stream fileStream) => _inner.AddImage(image, fileStream);
-    public bool AddImageLink(Image image) => _inner.AddImageLink(image);
-    public Image? GetImage(string id) => _inner.GetImage(id);
-    public Stream? GetImageStream(string id) => _inner.GetImageStream(id);
-    public bool UpdateImage(Image image) => _inner.UpdateImage(image);
-    public bool DeleteImage(string id) => _inner.DeleteImage(id);
-    public List<Image> GetImages() => _inner.GetImages();
-    public List<Image> SearchImages(string keyword, int limit = 20) => _inner.SearchImages(keyword, limit);
-    public bool ExistsImage(string hash) => _inner.ExistsImage(hash);
-
-    #endregion
 
     /// <summary>
     /// 从 links.actions 日志文件重建链接数据

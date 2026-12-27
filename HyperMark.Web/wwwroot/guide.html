@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HyperMark - 欢迎</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.container {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  padding: 48px;
+  max-width: 520px;
+  width: 100%;
+  text-align: center;
+  animation: slideUp 0.5s ease-out;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(30px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.logo {
+  font-size: 48px;
+  margin-bottom: 16px;
+}
+
+h1 {
+  font-size: 28px;
+  color: #1a1a2e;
+  margin-bottom: 8px;
+}
+
+.version {
+  display: inline-block;
+  background: #e6f7ff;
+  color: #1890ff;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+
+.description {
+  color: #666;
+  font-size: 16px;
+  line-height: 1.6;
+  margin-bottom: 32px;
+}
+
+.status-card {
+  background: #f8f9fa;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+  transition: all 0.3s ease;
+}
+
+.status-card.success {
+  background: #f6ffed;
+  border: 1px solid #b7eb8f;
+}
+
+.status-card.pending {
+  background: #fff7e6;
+  border: 1px solid #ffd591;
+}
+
+.status-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+.status-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 8px;
+}
+
+.status-desc {
+  color: #666;
+  font-size: 14px;
+}
+
+.btn {
+  display: inline-block;
+  padding: 14px 32px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  border: none;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+}
+
+.btn-secondary {
+  background: #f0f0f0;
+  color: #333;
+  margin-left: 12px;
+}
+
+.btn-secondary:hover {
+  background: #e0e0e0;
+}
+
+.countdown {
+  color: #999;
+  font-size: 14px;
+  margin-top: 16px;
+}
+
+.countdown span {
+  font-weight: 600;
+  color: #1890ff;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.feature {
+  text-align: center;
+}
+
+.feature-icon {
+  font-size: 24px;
+  margin-bottom: 8px;
+}
+
+.feature-text {
+  font-size: 12px;
+  color: #888;
+}
+
+/* 检测动画 */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.checking {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* 成功动画 */
+@keyframes scaleIn {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+
+.success-icon {
+  animation: scaleIn 0.3s ease-out;
+}
+
+.repo-link {
+  margin-top: 20px;
+  font-size: 13px;
+  color: #999;
+}
+
+.repo-link a {
+  color: #1890ff;
+  text-decoration: none;
+}
+
+.repo-link a:hover {
+  text-decoration: underline;
+}
+
+/* 隐藏的插件检测元素 */
+#hypermark-extension-installed {
+  display: none !important;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="logo">🔖</div>
+  <h1>欢迎使用 HyperMark</h1>
+  <div class="version" id="version">v1.0.1</div>
+
+  <p class="description">
+    强大的网页收藏工具，支持智能路由解析、分类管理和标签系统
+  </p>
+
+  <div class="status-card" id="statusCard">
+    <div class="status-icon checking" id="statusIcon">🔍</div>
+    <div class="status-title" id="statusTitle">正在检测浏览器插件...</div>
+    <div class="status-desc" id="statusDesc">请稍候，我们正在检查插件安装状态</div>
+  </div>
+
+  <div id="actionArea">
+    <!-- 动态内容 -->
+  </div>
+
+  <div class="features">
+    <div class="feature">
+      <div class="feature-icon">⚡</div>
+      <div class="feature-text">一键收藏</div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">📁</div>
+      <div class="feature-text">智能分类</div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🏷️</div>
+      <div class="feature-text">标签管理</div>
+    </div>
+  </div>
+
+  <div class="repo-link">
+    <a href="https://github.com/kyanag/hypermark" target="_blank" rel="noopener noreferrer">GitHub · kyanag/hypermark</a>
+  </div>
+</div>
+
+<script>
+(function() {
+  // 从 URL 参数获取版本号
+  const urlParams = new URLSearchParams(window.location.search);
+  const VERSION = urlParams.get('v') || '1.0.0';
+  const CHECK_INTERVAL = 500;
+  const CHECK_TIMEOUT = 10000;
+  const CLOSE_DELAY = 5;
+
+  const statusCard = document.getElementById('statusCard');
+  const statusIcon = document.getElementById('statusIcon');
+  const statusTitle = document.getElementById('statusTitle');
+  const statusDesc = document.getElementById('statusDesc');
+  const actionArea = document.getElementById('actionArea');
+  const versionEl = document.getElementById('version');
+
+  // 设置版本号
+  versionEl.textContent = 'v' + VERSION;
+
+  let checked = false;
+  let closeTimer = null;
+
+  // 检测插件是否安装
+  function checkExtension() {
+    // 方式1: 检测插件注入的隐藏元素
+    const marker = document.getElementById('hypermark-extension-installed');
+    if (marker) {
+      return true;
+    }
+
+    // 方式2: 检测插件注入的 data 属性
+    if (document.documentElement.dataset.hypermarkExtension === '1') {
+      return true;
+    }
+
+    // 方式3: 检测全局变量
+    if (window.__HYPERMARK_EXTENSION__) {
+      return true;
+    }
+
+    return false;
+  }
+
+  // 显示成功状态
+  function showSuccess() {
+    if (checked) return;
+    checked = true;
+
+    statusCard.classList.add('success');
+    statusIcon.textContent = '✅';
+    statusIcon.classList.remove('checking');
+    statusIcon.classList.add('success-icon');
+    statusTitle.textContent = '浏览器插件已安装';
+    statusDesc.textContent = '一切准备就绪，您可以开始使用 HyperMark 了';
+
+    // 显示倒计时
+    let seconds = CLOSE_DELAY;
+    actionArea.innerHTML = `
+      <div class="countdown">
+        <span id="countdown">${seconds}</span> 秒后自动关闭此页面
+      </div>
+    `;
+
+    closeTimer = setInterval(() => {
+      seconds--;
+      const countdownEl = document.getElementById('countdown');
+      if (countdownEl) {
+        countdownEl.textContent = seconds;
+      }
+      if (seconds <= 0) {
+        clearInterval(closeTimer);
+        closePage();
+      }
+    }, 1000);
+  }
+
+  // 显示未安装状态
+  function showNotInstalled() {
+    if (checked) return;
+    checked = true;
+
+    statusCard.classList.add('pending');
+    statusIcon.textContent = '⚠️';
+    statusIcon.classList.remove('checking');
+    statusTitle.textContent = '浏览器插件未安装';
+    statusDesc.textContent = '安装插件后即可在任意网页一键收藏';
+
+    actionArea.innerHTML = `
+      <a href="https://github.com/kyanag/hypermark/releases" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+        📥 下载浏览器插件
+      </a>
+      <button class="btn btn-secondary" onclick="closePage()">
+        稍后再说
+      </button>
+    `;
+  }
+
+  // 关闭页面
+  function closePage() {
+    // 尝试多种关闭方式
+    try {
+      window.close();
+    } catch (e) {}
+
+    // 如果无法关闭，显示提示
+    setTimeout(() => {
+      document.body.innerHTML = `
+        <div style="text-align:center; padding:40px; color:#666;">
+          <p>您可以安全关闭此页面</p>
+        </div>
+      `;
+    }, 100);
+  }
+
+  // 开始检测
+  let startTime = Date.now();
+
+  function check() {
+    if (checkExtension()) {
+      showSuccess();
+      return;
+    }
+
+    // 超时后显示未安装
+    if (Date.now() - startTime > CHECK_TIMEOUT) {
+      showNotInstalled();
+      return;
+    }
+
+    // 继续检测
+    setTimeout(check, CHECK_INTERVAL);
+  }
+
+  // 初始检测
+  setTimeout(check, 500);
+})();
+</script>
+</body>
+</html>

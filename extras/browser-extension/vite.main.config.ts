@@ -1,8 +1,9 @@
 /**
- * 主构建配置（popup、background、admin）
+ * 主构建配置（popup、background）
  *
- * - popup / admin: HTML 入口，通过 <script type="module"> 加载 ESM
+ * - popup: HTML 入口，通过 <script type="module"> 加载 ESM
  * - background: service worker，manifest 中 type: "module" 声明为 ESM
+ * - 扩展设置与使用文档由 HyperMark Web 的 /extension.html 提供
  */
 import { defineConfig } from "vite";
 import { resolve } from "path";
@@ -80,17 +81,6 @@ function postBuildPlugin() {
         writeFileSync(destHtml, html);
       }
 
-      // 把 admin.html 移到 dist 根
-      const srcAdminHtml = "dist/src/admin/admin.html";
-      const destAdminHtml = "dist/admin.html";
-      if (existsSync(srcAdminHtml)) {
-        let html = readFileSync(srcAdminHtml, "utf-8");
-        html = html.replace(/\.\.\/\.\.\//g, "");
-        html = html.replace(/\.\.\/\.\.\/assets\//g, "assets/");
-        html = html.replace('./admin.ts', './admin.js');
-        writeFileSync(destAdminHtml, html);
-      }
-
       // 删除 Vite 生成的中间 HTML 目录（根目录已生成修正后的 HTML）
       if (existsSync("dist/src")) {
         rmSync("dist/src", { recursive: true, force: true });
@@ -110,13 +100,11 @@ export default defineConfig({
       input: {
         popup: resolve(__dirname, "src/popup/popup.html"),
         background: resolve(__dirname, "src/background/background.ts"),
-        admin: resolve(__dirname, "src/admin/admin.html"),
       },
       output: {
         entryFileNames: (chunkInfo) => {
           if (chunkInfo.name === "background") return "background.js";
           if (chunkInfo.name === "popup") return "popup.js";
-          if (chunkInfo.name === "admin") return "admin.js";
           return "assets/[name]-[hash].js";
         },
         assetFileNames: "assets/[name]-[hash][extname]",

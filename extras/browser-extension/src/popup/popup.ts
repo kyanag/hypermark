@@ -5,8 +5,14 @@ import { BlocklistMatcher, Config, createService, MarkStatus } from "../core";
 const settingsBtn = document.getElementById("settings-btn") as HTMLButtonElement;
 const healthBtn = document.getElementById("health-btn") as HTMLButtonElement;
 const healthDot = document.getElementById("health-dot")!;
-const goSettingsBtn = document.getElementById("go-settings-btn") as HTMLButtonElement;
-const apiKeyWarning = document.getElementById("api-key-warning") as HTMLDivElement;
+
+// 首次使用向导
+const setupView = document.getElementById("setup-view")!;
+const mainView = document.getElementById("main-view")!;
+const setupForm = document.getElementById("setup-form") as HTMLFormElement;
+const setupApiUrlInput = document.getElementById("setup-api-url") as HTMLInputElement;
+const setupError = document.getElementById("setup-error")!;
+const setupConnectBtn = document.getElementById("setup-connect-btn") as HTMLButtonElement;
 
 const currentDomainEl = document.getElementById("current-domain")!;
 const currentBadge = document.getElementById("current-badge")!;
@@ -34,12 +40,91 @@ let statusAction: (() => Promise<void>) | null = null;
 
 /* ========== 通用 ========== */
 
-function openSettings() {
-  chrome.tabs.create({ url: chrome.runtime.getURL("admin.html#settings") });
+/** 规范化服务器地址：允许省略协议，自动补 http://，去掉末尾斜杠 */
+function normalizeApiUrl(raw: string): string | null {
+  let value = raw.trim().replace(/\/+$/, "");
+  if (!value) return null;
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) value = "http://" + value;
+
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return value;
+  } catch {
+    return null;
+  }
 }
 
-function openAdmin() {
-  chrome.tabs.create({ url: chrome.runtime.getURL("admin.html") });
+async function openSettings() {
+  const base = normalizeApiUrl(await Config.getApiUrl()) ?? Config.DEFAULTS.api;
+  chrome.tabs.create({ url: base + "/extension.html#settings" });
+}
+
+async function openAdmin() {
+  const base = normalizeApiUrl(await Config.getApiUrl());
+  if (!base) {
+    void openSettings();
+    return;
+  }
+  chrome.tabs.create({ url: base + "/" });
+}
+
+/* ========== 首次使用向导 ========== */
+
+function showSetup(apiUrl: string) {
+  mainView.classList.add("d-none");
+  setupView.classList.remove("d-none");
+  setupApiUrlInput.value = apiUrl || Config.DEFAULTS.api;
+  setupApiUrlInput.focus();
+  setupApiUrlInput.select();
+}
+
+function setSetupError(message: string | null) {
+  setupError.textContent = message ?? "";
+  setupError.classList.toggle("d-none", !message);
+  setupApiUrlInput.classList.toggle("is-invalid", !!message);
+}
+
+async function checkServerHealth(baseUrl: string): Promise<boolean> {
+  try {
+    const res = await fetch(baseUrl + "/api/health", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function connectSetup() {
+  const baseUrl = normalizeApiUrl(setupApiUrlInput.value);
+  if (!baseUrl) {
+    setSetupError("服务器地址格式无效，例如 http://localhost:5000");
+    setupApiUrlInput.focus();
+    return;
+  }
+
+  setSetupError(null);
+  setupConnectBtn.disabled = true;
+  setupConnectBtn.textContent = "正在连接...";
+
+  try {
+    if (!(await checkServerHealth(baseUrl))) {
+      setSetupError("无法连接服务器，请确认 HyperMark 服务已启动且地址正确");
+      setupApiUrlInput.focus();
+      return;
+    }
+
+    await Config.set(Config.KEYS.api, baseUrl);
+    chrome.tabs.create({ url: baseUrl + "/extension.html#settings" });
+    window.close();
+  } catch {
+    setSetupError("连接失败，请稍后重试");
+  } finally {
+    setupConnectBtn.disabled = false;
+    setupConnectBtn.textContent = "连接并打开设置";
+  }
 }
 
 /* ========== 后端健康 / 当前页收藏状态 ========== */
@@ -352,14 +437,14 @@ async function addRule() {
 /* ========== 初始化 ========== */
 
 async function init() {
+  const [apiUrl, apiKey] = await Promise.all([Config.getApiUrl(), Config.getApiKey()]);
+  if (!apiKey) {
+    showSetup(apiUrl);
+    return;
+  }
+
   updateAddState();
   void updateHealthStatus();
-
-  const apiKey = await Config.getApiKey();
-  if (!apiKey) {
-    apiKeyWarning.classList.remove("d-none");
-    adminBtn.disabled = true;
-  }
 
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -385,9 +470,13 @@ async function init() {
 
 /* ========== 事件 ========== */
 
-settingsBtn.addEventListener("click", openSettings);
-goSettingsBtn.addEventListener("click", openSettings);
-adminBtn.addEventListener("click", openAdmin);
+settingsBtn.addEventListener("click", () => void openSettings());
+adminBtn.addEventListener("click", () => void openAdmin());
+setupForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  void connectSetup();
+});
+setupApiUrlInput.addEventListener("input", () => setSetupError(null));
 restoreBtn.addEventListener("click", () => void restoreCurrent());
 healthBtn.addEventListener("click", () => void updateHealthStatus());
 

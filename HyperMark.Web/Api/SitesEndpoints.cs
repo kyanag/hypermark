@@ -38,7 +38,12 @@ public static class SitesEndpoints
             if (site is null || string.IsNullOrEmpty(site.Name))
                 return Results.BadRequest(new ErrorResponse("缺少 name 字段"));
 
-            repo.AddSite(site);
+            if (repo.ExistsSite(site.Name))
+                return Results.Conflict(new ErrorResponse("站点已存在"));
+
+            if (!repo.AddSite(site))
+                return Results.Conflict(new ErrorResponse("站点已存在"));
+
             return Results.Created($"/api/sites/{Uri.EscapeDataString(site.Name)}", site);
         });
 
@@ -50,13 +55,14 @@ public static class SitesEndpoints
             var updates = await req.ReadFromJsonAsync<SiteUpdateRequest>();
             if (updates is null) return Results.BadRequest(new ErrorResponse("请求体格式错误"));
 
-            if (!string.IsNullOrEmpty(updates.Title)) existing.Title = updates.Title;
-            if (!string.IsNullOrEmpty(updates.Homepage)) existing.Homepage = updates.Homepage;
+            if (!string.IsNullOrWhiteSpace(updates.Title)) existing.Title = updates.Title;
+            if (updates.Homepage != null) existing.Homepage = updates.Homepage;
             if (updates.Domains != null) existing.Domains = updates.Domains;
             if (updates.Routes != null) existing.Routes = updates.Routes;
             if (updates.Vars != null) existing.Vars = updates.Vars;
 
-            repo.AddSite(existing);
+            if (!repo.UpdateSite(existing))
+                return Results.NotFound(new ErrorResponse("站点不存在"));
             return Results.Ok(new MessageResponse("更新成功"));
         });
 
@@ -79,7 +85,7 @@ public static class SitesEndpoints
             if (!site.Domains.Contains(body.Domain))
             {
                 site.Domains.Add(body.Domain);
-                repo.AddSite(site);
+                repo.UpdateSite(site);
             }
             return Results.Ok(new MessageResponse("添加成功"));
         });
@@ -90,7 +96,7 @@ public static class SitesEndpoints
             if (site is null) return Results.NotFound(new ErrorResponse("站点不存在"));
 
             if (site.Domains.Remove(domain))
-                repo.AddSite(site);
+                repo.UpdateSite(site);
 
             return Results.Ok(new MessageResponse("删除成功"));
         });

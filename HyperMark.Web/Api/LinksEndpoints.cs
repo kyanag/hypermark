@@ -57,6 +57,10 @@ public static class LinksEndpoints
             else if (!string.IsNullOrEmpty(category)) links = repo.GetLinks(category);
             else links = repo.GetLinks();
 
+            // 站点与分类可同时生效：先按站点取出，再叠加分类过滤
+            if (!string.IsNullOrEmpty(site) && !string.IsNullOrEmpty(category))
+                links = links.Where(l => l.Category == category).ToList();
+
             // 单标签筛选（兼容旧接口）
             if (!string.IsNullOrEmpty(tag))
                 links = links.Where(l => l.Tags.Contains(tag)).ToList();

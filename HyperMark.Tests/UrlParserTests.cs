@@ -12,7 +12,7 @@ public class UrlParserTests
     public UrlParserTests()
     {
         var tmpDir = Path.Combine(Path.GetTempPath(), "hypermark-tests-" + Guid.NewGuid().ToString("N"));
-        _repository = new Repository(new CacheStorage(new LocalStorage(tmpDir)));
+        _repository = new Repository(new SQLiteStorage(tmpDir));
         _parser = new UrlParser(_repository);
     }
 

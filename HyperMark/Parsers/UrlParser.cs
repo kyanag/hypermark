@@ -1,5 +1,6 @@
 using HyperMark.Matching;
 using HyperMark.Models;
+using HyperMark.Models.Runtime;
 using HyperMark.Storage;
 
 namespace HyperMark.Parsers;
@@ -35,14 +36,15 @@ public class UrlParser
             s.Domains.Contains(domain)
         ).ToList();
 
-        // 3. 若 Site.Domains 未匹配，查询 domain_cnames 表获取真实域名，再通过真实域名匹配站点
+        // 3. 若 Site.Domains 未匹配，查询 domain_cnames 表获取目标域名/站点 ID，再匹配站点
         if (domainMatchedSites.Count == 0)
         {
             var cname = _repository.GetCnameByDomain(domain);
             if (!string.IsNullOrEmpty(cname))
             {
                 domainMatchedSites = allSites.Where(s =>
-                    s.Domains.Contains(cname)
+                    s.Domains.Contains(cname) ||
+                    string.Equals(s.Name, cname, StringComparison.OrdinalIgnoreCase)
                 ).ToList();
             }
         }

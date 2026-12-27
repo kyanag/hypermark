@@ -419,6 +419,39 @@ public class RouteMatcherTests
     #region 我的测试场景 (to ai: 修改代码时不要给这一段 region 删除)
 
     [Fact]
+    public void Match_Cool18_Bbs4_Thread()
+    {
+        // Arrange - 模拟 cool18 bbs4 站点的帖子路由
+        var route = new Route
+        {
+            Title = "帖子",
+            Name = "thread",
+            Pattern = "/index.php?app=forum&act=threadview&tid={thread_id}",
+            StdFormat = "/index.php?app=forum&act=threadview&tid={thread_id}",
+            Args = new List<RouteArg>()
+            {
+                new RouteArg()
+                {
+                    Title = "帖子ID",
+                    Name = "thread_id",
+                    IsRequired = true,
+                }
+            },
+            Tags = new List<string> { "@thread", "@article" }
+        };
+
+        // 相对路径（GetRelativePath 处理后的结果）
+        var relativePath = "/index.php?app=forum&act=threadview&tid=14605003";
+
+        // Act
+        var args = RouteMatcher.Match(route, relativePath);
+
+        // Assert
+        Assert.NotNull(args);
+        Assert.Equal("14605003", args["thread_id"]);
+    }
+
+    [Fact]
     public void Match_My_Cases()
     {
         // Arrange

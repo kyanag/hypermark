@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HyperMark 扩展设置</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/extension.css">
+</head>
+<body>
+<div class="app">
+  <!-- 侧边栏（与 index.html 保持一致） -->
+  <div class="sidebar">
+    <h1>HyperMark</h1>
+    <a class="nav-item" href="./#sites">📡 站点</a>
+    <a class="nav-item" href="./#links">🔗 链接</a>
+    <a class="nav-item" href="./#categories">📁 分类</a>
+    <a class="nav-item" href="./#tags">🏷️ 标签</a>
+    <a class="nav-item" href="./#domains">🌐 域名映射</a>
+    <a class="nav-item" href="./#parse">🔍 解析测试</a>
+    <a class="nav-item" href="./#tools">🔧 工具箱</a>
+    <div class="sidebar-footer">
+      <a class="nav-item footer-icon" href="https://github.com/kyanag/hypermark" target="_blank" rel="noopener noreferrer" title="GitHub 仓库" aria-label="GitHub 仓库">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button class="nav-item footer-icon" id="changeApiKeyBtn" type="button" title="更换 API Key" aria-label="更换 API Key">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14a4 4 0 1 1 3.87-5H21v2h-2v2h-2v-2h-6.13A4 4 0 0 1 7 14zm0-2a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
+      </button>
+      <a class="nav-item footer-icon active" href="./extension.html#settings" title="扩展设置" aria-label="扩展设置">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41L9.25 5.35C8.66 5.59 8.12 5.92 7.63 6.29L5.24 5.33c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58C4.84 11.36 4.8 11.69 4.8 12s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.03-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+      </a>
+    </div>
+  </div>
+
+  <!-- 主内容区 -->
+  <div class="main">
+    <div class="page-header">
+      <div>
+        <h2 id="pageTitle">扩展设置</h2>
+        <div class="hint" id="pageHint">配置 HyperMark 浏览器插件的连接与页面收藏入口</div>
+      </div>
+      <div class="page-header-actions">
+        <div id="bridge-status" class="ext-bridge-status" data-state="connecting" role="status" aria-live="polite">
+          <span class="ext-bridge-dot" aria-hidden="true"></span>
+          <span id="bridge-status-text">正在连接插件…</span>
+        </div>
+        <div class="view-toggle" role="group" aria-label="扩展页面切换">
+          <button class="btn btn-sm btn-default active" type="button" data-page-link="settings">设置</button>
+          <button class="btn btn-sm btn-default" type="button" data-page-link="docs">使用文档</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="bridge-banner" class="ext-banner d-none" role="alert"></div>
+    <div id="api-key-hint" class="ext-banner is-info d-none" role="status">
+      尚未配置 API Key：请在下方填写 API Key 并点击「保存设置」，插件才能正常连接服务器。
+    </div>
+
+    <!-- ===== 设置页 ===== -->
+    <section id="page-settings" data-page="settings">
+      <div class="ext-tabs" role="tablist" aria-label="扩展设置分类">
+        <button class="ext-tab active" type="button" role="tab" data-tab="basic" aria-selected="true">连接与基础</button>
+        <button class="ext-tab" type="button" role="tab" data-tab="entry" aria-selected="false">收藏入口</button>
+        <button class="ext-tab" type="button" role="tab" data-tab="overrides" aria-selected="false">域名位置覆盖</button>
+        <button class="ext-tab" type="button" role="tab" data-tab="blocklist" aria-selected="false">屏蔽列表</button>
+      </div>
+
+      <!-- 连接与基础 -->
+      <div class="card ext-tab-panel" data-tab-panel="basic" role="tabpanel">
+        <div class="ext-panel-top">
+          <p class="ext-card-desc">配置服务器连接、API Key 与页面收藏入口开关；保存后即时生效，已打开的页面无需刷新。</p>
+          <button class="btn" type="button" data-save="basic">保存设置</button>
+        </div>
+
+        <div class="ext-switch-row">
+          <label class="ext-switch">
+            <input type="checkbox" id="enable-toggle">
+            <span class="ext-switch-track"></span>
+          </label>
+          <div>
+            <div class="ext-label">启用页面收藏入口</div>
+            <div class="form-help">在网页右上角显示收藏抽屉和触发条</div>
+          </div>
+        </div>
+
+        <div class="ext-divider"></div>
+
+        <div class="form-group">
+          <label for="api-url">服务器接口地址</label>
+          <input type="text" id="api-url" placeholder="http://localhost:5000" spellcheck="false" autocomplete="off">
+          <div class="form-help">HyperMark 后端服务地址，仅保存在本机</div>
+        </div>
+
+        <div class="form-group">
+          <label for="api-key">API Key</label>
+          <div class="ext-inline">
+            <input type="password" id="api-key" placeholder="请输入 API Key" autocomplete="off" spellcheck="false">
+            <button class="btn btn-default btn-sm" id="api-key-toggle" type="button">显示</button>
+          </div>
+          <div class="form-help">用于接口鉴权，仅保存在本机；可在服务启动控制台或 <code>~/.hypermark/config.json</code> 中查看</div>
+        </div>
+
+        <div class="ext-verify-row">
+          <button class="btn btn-default btn-sm" id="verify-btn" type="button">验证连接</button>
+          <span id="verify-status" class="ext-status"></span>
+        </div>
+      </div>
+
+      <!-- 收藏入口 -->
+      <div class="card ext-tab-panel" data-tab-panel="entry" role="tabpanel" hidden>
+        <div class="ext-panel-top">
+          <p class="ext-card-desc">页面上的收藏抽屉：悬停触发条展开，也可以按住触发键直接展开。</p>
+          <button class="btn" type="button" data-save="entry">保存设置</button>
+        </div>
+
+        <div class="form-group">
+          <label for="trigger-key">触发按键</label>
+          <div class="ext-inline">
+            <input type="text" id="trigger-key" readonly placeholder="点击后按下想用的键">
+            <button class="btn btn-default btn-sm" id="trigger-key-reset" type="button">恢复默认</button>
+          </div>
+          <div class="form-help">按住该键约 0.25 秒展开抽屉，松开收起。支持组合键（如 Ctrl + Shift），但至少要包含 Ctrl / Alt / Win 之一。焦点在输入框内时不会触发。</div>
+        </div>
+
+        <div class="form-group">
+          <label for="trigger-placement">默认位置</label>
+          <select id="trigger-placement">
+            <option value="content-top">右上 · 贴内容版心（默认）</option>
+            <option value="viewport-top">右上 · 贴视口边缘</option>
+            <option value="content-middle">右中 · 贴内容版心</option>
+            <option value="viewport-middle">右中 · 贴视口边缘</option>
+          </select>
+          <div class="form-help">没有域名覆盖时使用；抽屉会从触发条所在的位置展开</div>
+        </div>
+      </div>
+
+      <!-- 域名位置覆盖 -->
+      <div class="card ext-tab-panel" data-tab-panel="overrides" role="tabpanel" hidden>
+        <div class="ext-panel-top">
+          <p class="ext-card-desc">为特定站点单独指定位置，优先于默认位置；支持 *.example.com 通配。</p>
+          <button class="btn" type="button" data-save="overrides">保存设置</button>
+        </div>
+
+        <div class="ext-override-add">
+          <input type="text" id="override-domain" placeholder="example.com 或 *.example.com" spellcheck="false" autocomplete="off">
+          <select id="override-placement">
+            <option value="content-top">右上 · 贴内容版心</option>
+            <option value="viewport-top">右上 · 贴视口边缘</option>
+            <option value="content-middle">右中 · 贴内容版心</option>
+            <option value="viewport-middle">右中 · 贴视口边缘</option>
+          </select>
+          <button class="btn btn-default" type="button" id="override-add">添加 / 更新</button>
+        </div>
+
+        <div id="override-list" class="ext-override-list"></div>
+      </div>
+
+      <!-- 屏蔽列表 -->
+      <div class="card ext-tab-panel" data-tab-panel="blocklist" role="tabpanel" hidden>
+        <div class="ext-panel-top">
+          <p class="ext-card-desc">屏蔽后，收藏入口不会在对应网站显示。每行一个规则，支持通配符与 IP 段，如 *.example.com、192.168.*；会通过浏览器账号同步。</p>
+          <button class="btn" type="button" data-save="blocklist">保存设置</button>
+        </div>
+
+        <div class="form-group">
+          <textarea id="blocklist" rows="6" spellcheck="false" placeholder="example.com&#10;*.test.org"></textarea>
+          <div class="form-help">无效或重复的规则会在保存时自动忽略</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 使用文档 ===== -->
+    <section id="page-docs" data-page="docs" hidden>
+      <div class="card">
+        <div class="card-title">📌 收藏抽屉</div>
+        <p class="ext-doc-p">页面右上角的触发条用于展开收藏抽屉：</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>操作</th><th>说明</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>悬停触发条</code></td><td>展开抽屉，指针可直接落到按钮上</td></tr>
+              <tr><td><code>按住触发键</code></td><td>默认 Ctrl，约 0.25 秒后展开，松开收起</td></tr>
+              <tr><td><code>点击星形按钮</code></td><td>收藏 / 取消收藏当前页面</td></tr>
+              <tr><td><code>悬停按钮</code></td><td>展开信息面板，查看标题、URL、分类、站点、路由</td></tr>
+              <tr><td><code>复制链接</code></td><td>复制当前页面地址到剪贴板</td></tr>
+              <tr><td><code>本站隐藏</code></td><td>两次确认后隐藏当前站点的收藏入口，可在扩展弹窗恢复</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🎨 收藏状态</div>
+        <p class="ext-doc-p">抽屉底部和按钮会同步显示状态：</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>状态</th><th>显示</th><th>说明</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>未收藏</td><td>灰色圆点 · 空心星</td><td>当前页面未被收藏</td></tr>
+              <tr><td>已收藏（Full）</td><td>绿色圆点 · 实心蓝星</td><td>当前 URL 完全匹配</td></tr>
+              <tr><td>已收藏（Half）</td><td>绿色圆点 · 实心蓝星</td><td>HyperId 相同但 URL 不完全一致</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="ext-doc-p ext-doc-muted">已收藏时，扩展工具栏图标也会变成蓝色实心星。</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔧 Half 状态说明</div>
+        <p class="ext-doc-p">当页面 HyperId 与某个已收藏链接相同、但 URL 不完全一致时：</p>
+        <ul class="ext-doc-list">
+          <li>状态显示为 Half，抽屉按钮仍然显示为已收藏</li>
+          <li>点击「取消收藏」会自动携带 <code>force</code>，真正删除收藏</li>
+          <li>工具栏图标与普通已收藏状态一致（蓝色实心星）</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🚫 屏蔽列表</div>
+        <p class="ext-doc-p">屏蔽后，收藏入口不会在对应网站显示：</p>
+        <ul class="ext-doc-list">
+          <li>抽屉里的「本站隐藏」可以快速隐藏当前站点（需二次确认）</li>
+          <li>设置页支持精确域名、<code>*.example.com</code> 通配和 <code>192.168.*</code> IP 段</li>
+          <li>扩展弹窗可以查看屏蔽列表、恢复当前站点、添加规则</li>
+          <li>屏蔽后，已打开的页面会即时移除收藏入口</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔗 链接 Hover 状态</div>
+        <p class="ext-doc-p">鼠标悬停在页面中的链接上时，右下角会显示该链接的收藏状态：</p>
+        <ul class="ext-doc-list">
+          <li><code>✓ 已收藏</code> - 该链接已被收藏（Full 状态）</li>
+          <li><code>✓ 已收藏(标准URL匹配)</code> - 该链接有 HyperId 匹配的收藏（Half 状态）</li>
+          <li><code>○ 未收藏</code> - 该链接未被收藏</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🗂 管理后台</div>
+        <p class="ext-doc-p">链接、分类、标签、站点、域名映射与解析测试统一在 HyperMark Web 管理后台中维护。在扩展弹窗点击网格图标即可打开，地址取自上面的服务器接口地址。</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+<script type="module" src="js/extension.js"></script>
+</body>
+</html>

@@ -22,7 +22,7 @@ public static class AdminEndpoints
             return Results.Ok(new MessageResponse("删除成功"));
         });
 
-        group.MapDelete("/categories/{name}", (string name, bool force, Repository repo) =>
+        group.MapDelete("/categories/{name}", (string name, Repository repo, bool force = false) =>
         {
             try
             {
@@ -47,6 +47,18 @@ public static class AdminEndpoints
         {
             var count = logger.ReplayLinks();
             return Results.Ok(new MessageResponse($"重建完成，恢复 {count} 条链接"));
+        });
+
+        group.MapPost("/sync", async (StorageSyncService syncService) =>
+        {
+            await syncService.SyncToLocalStorage();
+            return Results.Ok(new MessageResponse("SQLite → LocalStorage 同步完成"));
+        });
+
+        group.MapPost("/restore", async (StorageSyncService syncService) =>
+        {
+            var count = await syncService.RestoreFromLocalStorage();
+            return Results.Ok(new MessageResponse($"LocalStorage → SQLite 恢复完成，共导入 {count} 条记录"));
         });
     }
 }

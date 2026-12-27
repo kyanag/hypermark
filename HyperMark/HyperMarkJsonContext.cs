@@ -22,13 +22,10 @@ namespace HyperMark;
 [JsonSerializable(typeof(List<Site>))]
 [JsonSerializable(typeof(List<Link>))]
 [JsonSerializable(typeof(Dictionary<string, string>))]
+[JsonSerializable(typeof(List<string>))]
 [JsonSerializable(typeof(JsonBookmarkEntry))]
 [JsonSerializable(typeof(JsonLinkState))]
 [JsonSerializable(typeof(JsonBookmarkLinkState))]
-// 图片相关类型
-[JsonSerializable(typeof(Image))]
-[JsonSerializable(typeof(ImageIndex))]
-[JsonSerializable(typeof(List<Image>))]
 // API 请求类型
 [JsonSerializable(typeof(MarkShortcutRequest))]
 [JsonSerializable(typeof(UnmarkShortcutRequest))]

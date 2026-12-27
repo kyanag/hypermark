@@ -1,12 +1,14 @@
 using System.Text;
 using System.Text.Json;
+using HyperMark.Config;
 using HyperMark.Models;
+using HyperMark.Models.Runtime;
 
 namespace HyperMark.Storage;
 
 /// <summary>
 /// 基于文件系统的存储实现（无缓存，纯文件 I/O）
-/// 数据存储在 ~/.hypermark/ 目录下的文件中
+/// 数据存储在 ~/.hypermark/backup/ 目录下的文件中
 /// </summary>
 public class LocalStorage : IStorage
 {
@@ -16,21 +18,17 @@ public class LocalStorage : IStorage
     private readonly string _categoriesFile;
     private readonly string _tagsFile;
     private readonly string _domainCnamesFile;
-    private readonly string _imagesDir;
-    private readonly string _imageIndexFile;
 
     private static readonly JsonSerializerOptions JsonOptions = HyperMarkJsonContext.Instance.Options;
 
     public LocalStorage(string? basePath = null)
     {
-        _basePath = basePath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".hypermark");
+        _basePath = basePath ?? AppConfig.BackupDir;
         _sitesDir = Path.Combine(_basePath, "sites");
         _bookmarksDir = Path.Combine(_basePath, "bookmarks");
         _categoriesFile = Path.Combine(_basePath, "categories.json");
         _tagsFile = Path.Combine(_basePath, "tags.json");
         _domainCnamesFile = Path.Combine(_basePath, "domain_cnames.json");
-        _imagesDir = Path.Combine(_basePath, "images");
-        _imageIndexFile = Path.Combine(_basePath, "image_index.json");
 
         InitializeDirectories();
         EnsureBuiltInTags();
@@ -41,7 +39,6 @@ public class LocalStorage : IStorage
         Directory.CreateDirectory(_basePath);
         Directory.CreateDirectory(_sitesDir);
         Directory.CreateDirectory(_bookmarksDir);
-        Directory.CreateDirectory(_imagesDir);
     }
 
     /// <summary>
@@ -76,6 +73,15 @@ public class LocalStorage : IStorage
     {
         var filePath = Path.Combine(_sitesDir, $"{site.Name}.json");
         if (File.Exists(filePath)) return false;
+        var json = JsonSerializer.Serialize(site, HyperMarkJsonContext.Instance.Site);
+        AtomicWrite(filePath, json);
+        return true;
+    }
+
+    public bool UpdateSite(Site site)
+    {
+        var filePath = Path.Combine(_sitesDir, $"{site.Name}.json");
+        if (!File.Exists(filePath)) return false;
         var json = JsonSerializer.Serialize(site, HyperMarkJsonContext.Instance.Site);
         AtomicWrite(filePath, json);
         return true;
@@ -655,163 +661,6 @@ public class LocalStorage : IStorage
 
     #endregion
 
-    #region 图片操作
-
-    public bool AddImage(Image image, Stream fileStream)
-    {
-        // 计算文件哈希
-        var hashBytes = System.Security.Cryptography.SHA256.HashData(fileStream);
-        var hash = Convert.ToHexString(hashBytes).ToLowerInvariant();
-        fileStream.Position = 0;
-
-        // 检查是否已存在
-        if (ExistsImage(hash)) return false;
-
-        // 生成文件路径
-        var ext = Path.GetExtension(image.FileName);
-        if (string.IsNullOrEmpty(ext)) ext = ".png";
-        var relativePath = $"{hash[..2]}/{hash[2..4]}/{hash[4..6]}/{hash}{ext}";
-        var fullPath = Path.Combine(_imagesDir, relativePath);
-
-        // 确保目录存在
-        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
-
-        // 写入文件
-        using var fileStreamOut = File.Create(fullPath);
-        fileStream.CopyTo(fileStreamOut);
-
-        // 设置图片属性
-        image.Id = hash;
-        image.Hash = hash;
-        image.Extension = ext;
-        image.FilePath = relativePath;
-        image.FileSize = fileStream.Length;
-        image.CreatedAt = DateTime.Now;
-        image.UpdatedAt = DateTime.Now;
-
-        // 保存索引
-        SaveImageIndex(image);
-        return true;
-    }
-
-    public bool AddImageLink(Image image)
-    {
-        // 基于 URL 计算哈希
-        var urlBytes = System.Text.Encoding.UTF8.GetBytes(image.FilePath);
-        var hashBytes = System.Security.Cryptography.SHA256.HashData(urlBytes);
-        var hash = Convert.ToHexString(hashBytes).ToLowerInvariant();
-
-        // 检查是否已存在
-        if (ExistsImage(hash)) return false;
-
-        // 设置图片属性
-        image.Id = hash;
-        image.Hash = hash;
-        image.FileSize = 0;
-        image.CreatedAt = DateTime.Now;
-        image.UpdatedAt = DateTime.Now;
-
-        // 保存索引
-        SaveImageIndex(image);
-        return true;
-    }
-
-    public Image? GetImage(string id)
-    {
-        var images = LoadImageIndex();
-        return images.FirstOrDefault(i => i.Id == id);
-    }
-
-    public Stream? GetImageStream(string id)
-    {
-        var image = GetImage(id);
-        if (image == null || image.IsRemote) return null;
-
-        var fullPath = Path.Combine(_imagesDir, image.FilePath);
-        if (!File.Exists(fullPath)) return null;
-
-        return File.OpenRead(fullPath);
-    }
-
-    public bool UpdateImage(Image image)
-    {
-        var images = LoadImageIndex();
-        var index = images.FindIndex(i => i.Id == image.Id);
-        if (index < 0) return false;
-
-        image.UpdatedAt = DateTime.Now;
-        images[index] = image;
-        SaveImageIndexList(images);
-        return true;
-    }
-
-    public bool DeleteImage(string id)
-    {
-        var images = LoadImageIndex();
-        var image = images.FirstOrDefault(i => i.Id == id);
-        if (image == null) return false;
-
-        // 删除本地文件
-        if (!image.IsRemote)
-        {
-            var fullPath = Path.Combine(_imagesDir, image.FilePath);
-            if (File.Exists(fullPath)) File.Delete(fullPath);
-        }
-
-        // 从索引中移除
-        images.RemoveAll(i => i.Id == id);
-        SaveImageIndexList(images);
-        return true;
-    }
-
-    public List<Image> GetImages()
-    {
-        return LoadImageIndex().OrderByDescending(i => i.CreatedAt).ToList();
-    }
-
-    public List<Image> SearchImages(string keyword, int limit = 20)
-    {
-        if (string.IsNullOrWhiteSpace(keyword)) return GetImages().Take(limit).ToList();
-
-        var images = LoadImageIndex();
-        return images
-            .Where(i => i.Title.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
-                       i.Description.Contains(keyword, StringComparison.OrdinalIgnoreCase))
-            .OrderByDescending(i => i.CreatedAt)
-            .Take(limit)
-            .ToList();
-    }
-
-    public bool ExistsImage(string hash)
-    {
-        var images = LoadImageIndex();
-        return images.Any(i => i.Hash == hash);
-    }
-
-    private List<Image> LoadImageIndex()
-    {
-        if (!File.Exists(_imageIndexFile)) return new();
-        var json = File.ReadAllText(_imageIndexFile, Encoding.UTF8);
-        var index = JsonSerializer.Deserialize(json, HyperMarkJsonContext.Instance.ImageIndex);
-        return index?.Images ?? new();
-    }
-
-    private void SaveImageIndex(Image image)
-    {
-        var images = LoadImageIndex();
-        images.Add(image);
-        SaveImageIndexList(images);
-    }
-
-    private void SaveImageIndexList(List<Image> images)
-    {
-        var index = new ImageIndex { Images = images };
-        var json = JsonSerializer.Serialize(index, HyperMarkJsonContext.Instance.ImageIndex);
-        AtomicWrite(_imageIndexFile, json);
-    }
-
-    #endregion
-
     #region 辅助方法
 
     private static string MakeFileName(Link link)
@@ -873,7 +722,7 @@ public class LocalStorage : IStorage
         return BuildCategoryDirPath(category, cats);
     }
 
-    internal static string BuildCategoryDirPath(string category, List<Category> cats)
+    internal string BuildCategoryDirPath(string category, List<Category> cats)
     {
         var names = new List<string>();
         var current = category;
@@ -887,17 +736,12 @@ public class LocalStorage : IStorage
             current = cat?.ParentId;
         }
         names.Reverse();
-        return Path.Combine(new[] { cats.Count > 0 ? GetBookmarksDir(cats) : ".hypermark/bookmarks" }.Concat(names).ToArray());
+        return Path.Combine(new[] { _bookmarksDir }.Concat(names).ToArray());
     }
 
-    internal static string BuildCategoryDirPathByName(string name, List<Category> cats)
+    internal string BuildCategoryDirPathByName(string name, List<Category> cats)
     {
         return BuildCategoryDirPath(name, cats);
-    }
-
-    private static string GetBookmarksDir(List<Category> _)
-    {
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".hypermark", "bookmarks");
     }
 
     private static void MoveDirectory(string oldPath, string newPath)

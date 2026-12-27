@@ -15,22 +15,16 @@ public class AppConfig
     public string Http { get; set; } = "http://localhost:5000";
 
     /// <summary>
-    /// 是否开机自动启动，默认 false
-    /// </summary>
-    [JsonPropertyName("autoStart")]
-    public bool AutoStart { get; set; } = false;
-
-    /// <summary>
-    /// 是否最小化启动（启动后最小化到托盘），默认 false
-    /// </summary>
-    [JsonPropertyName("startMinimized")]
-    public bool StartMinimized { get; set; } = false;
-
-    /// <summary>
     /// API 鉴权密钥，首次启动自动生成
     /// </summary>
     [JsonPropertyName("apiKey")]
     public string? ApiKey { get; set; }
+
+    /// <summary>
+    /// SQLite → LocalStorage 同步间隔（分钟），默认 5 分钟
+    /// </summary>
+    [JsonPropertyName("syncIntervalMinutes")]
+    public int SyncIntervalMinutes { get; set; } = 5;
 
     private static AppConfig? _instance;
 
@@ -43,6 +37,16 @@ public class AppConfig
     );
 
     /// <summary>
+    /// 文件备份目录路径（LocalStorage）
+    /// </summary>
+    public static string BackupDir => Path.Combine(DataDir, "backup");
+
+    /// <summary>
+    /// 操作日志目录路径（ActionLogger）
+    /// </summary>
+    public static string ActionsDir => Path.Combine(DataDir, "actions");
+
+    /// <summary>
     /// 获取配置单例（懒加载）
     /// </summary>
     public static AppConfig Instance => _instance ??= Load();
@@ -52,10 +56,19 @@ public class AppConfig
     /// </summary>
     public static void EnsureInitialized()
     {
-        // 创建数据目录及子目录
+        // 创建数据目录
         Directory.CreateDirectory(DataDir);
-        Directory.CreateDirectory(Path.Combine(DataDir, "sites"));
-        Directory.CreateDirectory(Path.Combine(DataDir, "bookmarks"));
+
+        // 迁移旧版平铺目录结构到 backup/ 与 actions/
+        MigrateLegacyLayout();
+
+        // 创建备份目录及子目录
+        Directory.CreateDirectory(BackupDir);
+        Directory.CreateDirectory(Path.Combine(BackupDir, "sites"));
+        Directory.CreateDirectory(Path.Combine(BackupDir, "bookmarks"));
+
+        // 创建操作日志目录
+        Directory.CreateDirectory(ActionsDir);
 
         // 创建默认配置文件
         var configPath = Path.Combine(DataDir, "config.json");
@@ -68,6 +81,48 @@ public class AppConfig
             var json = JsonSerializer.Serialize(defaultConfig, HyperMarkJsonContext.Instance.AppConfig);
             File.WriteAllText(configPath, json + Environment.NewLine);
         }
+    }
+
+    /// <summary>
+    /// 将旧版位于 ~/.hypermark/ 根下的备份数据和操作日志迁移到独立子目录
+    /// </summary>
+    private static void MigrateLegacyLayout()
+    {
+        try
+        {
+            // 备份数据：sites/、bookmarks/、categories.json、tags.json、domain_cnames.json
+            MoveLegacyDirectory(Path.Combine(DataDir, "sites"), Path.Combine(BackupDir, "sites"));
+            MoveLegacyDirectory(Path.Combine(DataDir, "bookmarks"), Path.Combine(BackupDir, "bookmarks"));
+
+            foreach (var file in new[] { "categories.json", "tags.json", "domain_cnames.json" })
+            {
+                MoveLegacyFile(Path.Combine(DataDir, file), Path.Combine(BackupDir, file));
+            }
+
+            // 操作日志：sites.actions、links.actions
+            foreach (var file in new[] { "sites.actions", "links.actions" })
+            {
+                MoveLegacyFile(Path.Combine(DataDir, file), Path.Combine(ActionsDir, file));
+            }
+        }
+        catch
+        {
+            // 迁移失败不阻塞启动
+        }
+    }
+
+    private static void MoveLegacyDirectory(string oldPath, string newPath)
+    {
+        if (!Directory.Exists(oldPath) || Directory.Exists(newPath)) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(newPath)!);
+        Directory.Move(oldPath, newPath);
+    }
+
+    private static void MoveLegacyFile(string oldPath, string newPath)
+    {
+        if (!File.Exists(oldPath) || File.Exists(newPath)) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(newPath)!);
+        File.Move(oldPath, newPath);
     }
 
     /// <summary>

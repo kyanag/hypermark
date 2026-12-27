@@ -11,7 +11,7 @@ public class HyperMarkApp
 
     public HyperMarkApp(Repository? repository = null)
     {
-        _repository = repository ?? new Repository(new ActionLogger(new CacheStorage(new LocalStorage())));
+        _repository = repository ?? new Repository(new ActionLogger(new SQLiteStorage()));
         _parser = new UrlParser(_repository);
     }
 

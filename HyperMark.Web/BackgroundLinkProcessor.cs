@@ -60,7 +60,8 @@ public class BackgroundLinkProcessor : IHostedService
         _channel.Writer.Complete();
         if (_consumerTask != null)
         {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            // 进程管理器（如司命）的优雅退出窗口通常只有 5 秒，这里要留出余量
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
             try
             {

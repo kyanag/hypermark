@@ -1,6 +1,8 @@
 # HyperMark
 
-增强版网页收藏工具，支持站点管理、URL 智能解析、链接收藏与分类管理。提供 Web 服务和 Windows 桌面应用两种运行模式。
+增强版网页收藏工具，支持站点管理、URL 智能解析、链接收藏与分类管理。通过命令行启动 Web 后端服务，在浏览器中访问管理界面。
+
+> GitHub 仓库：<https://github.com/kyanag/hypermark>
 
 > 📖 **新手？** 请查看 [使用指南](USER_GUIDE.md) 获取完整的安装、配置和使用说明，包括浏览器插件的安装步骤。
 
@@ -11,32 +13,37 @@
 - **链接收藏**：支持书签增删查，后台异步解析链接
 - **分类管理**：支持多级树形分类，拖拽移动
 - **标签管理**：支持标签搜索、自动补全
-- **图片管理**：支持本地上传和远程链接收藏，基于内容 hash 去重
 - **收录状态**：No（未收录）、Half（部分匹配）、Full（完全匹配）
 - **操作日志**：记录写操作，支持数据恢复
 - **域名映射**：支持域名 CNAME 映射
+- **浏览器插件**：详见 [使用指南](USER_GUIDE.md#浏览器插件功能)
 
 ## 技术栈
 
 - .NET 10.0（LTS）
 - ASP.NET Core Minimal API
-- WinForms（桌面端，系统托盘应用）
-- 文件系统存储（无数据库依赖）
+- SQLite 主存储 + 文件系统备份
+- TypeScript + Vite + Chrome Extension Manifest V3（浏览器插件）
 
 ## 项目结构
 
 ```
 HyperMark.slnx
 ├── HyperMark/                  # 核心库（net10.0 类库）
-│   ├── Models/                 # 数据模型（Site, Link, Page, Route, Category, Tag, Image）
+│   ├── Models/                 # 数据模型（Site, Link, Page, Route, Category, Tag）
 │   ├── Matching/               # 路由匹配引擎
 │   ├── Parsers/                # URL 解析器
-│   └── Storage/                # 存储层（LocalStorage → CacheStorage → ActionLogger → Repository）
-├── HyperMark.Web/              # Web 服务（net10.0，由 Desktop 承载）
+│   └── Storage/                # 存储层（SQLiteStorage → ActionLogger → Repository）
+├── HyperMark.Web/              # Web 后端 + 管理面板（net10.0，可执行）
 │   ├── Api/                    # API 端点定义
 │   └── wwwroot/                # 前端管理面板
-├── HyperMark.Desktop/          # Windows 桌面应用（net10.0-windows, WinForms）
-└── HyperMark.Tests/            # 单元测试（xunit）
+├── HyperMark.Tests/            # 单元测试（xunit）
+└── extras/                     # 附带的功能性实现
+    └── browser-extension/      # 浏览器插件（TypeScript / Vite / Chrome MV3）
+        ├── src/                # admin / background / content / core / popup
+        ├── icons/              # 普通图标 + 已收藏图标（*-marked.png）
+        ├── scripts/            # 图标生成等脚本
+        └── dist/               # 构建产物（不提交，加载扩展时选择此目录）
 ```
 
 ## 数据目录
@@ -44,15 +51,16 @@ HyperMark.slnx
 ```
 ~/.hypermark/
 ├── config.json                 # 配置文件（http 地址等）
-├── sites/{name}.json           # 站点定义
-├── bookmarks/[分类路径]/*.json # 链接收藏
-├── categories.json             # 分类列表
-├── tags.json                   # 标签列表
-├── domain_cnames.json          # 域名 CNAME 映射
-├── images.json                 # 图片索引文件
-├── images/                     # 本地图片文件存储
-├── sites.actions               # 站点操作日志
-└── links.actions               # 链接操作日志
+├── data.db                     # SQLite 主存储
+├── backup/                     # 文件备份（定时从 SQLite 同步）
+│   ├── sites/{name}.json       # 站点定义
+│   ├── bookmarks/[分类路径]/*.json # 链接收藏
+│   ├── categories.json         # 分类列表
+│   ├── tags.json               # 标签列表
+│   └── domain_cnames.json      # 域名 CNAME 映射
+└── actions/                    # 操作日志（用于数据恢复）
+    ├── sites.actions           # 站点操作日志
+    └── links.actions           # 链接操作日志
 ```
 
 运行时日志在应用目录的 `logs/` 下（`_access.log`、`_error.log`）。
@@ -62,7 +70,7 @@ HyperMark.slnx
 ### 环境要求
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)（开发时）
-- 或直接使用发布包（无需安装运行时）
+- 或直接使用 Self-Contained 发布包（无需安装运行时）
 
 ### 开发运行
 
@@ -74,13 +82,72 @@ dotnet run --project HyperMark.Web
 
 服务默认启动在 `http://localhost:5000`，访问 `http://localhost:5000` 打开管理面板。
 
-### 桌面模式
+启动时控制台会输出服务地址、API Key 和数据目录。
+
+#### 命令行参数
 
 ```bash
-dotnet run --project HyperMark.Desktop
+# 指定监听地址
+dotnet run --project HyperMark.Web -- --url http://localhost:8080
+
+# 启动后自动打开浏览器
+dotnet run --project HyperMark.Web -- --open
+
+# 查看帮助
+dotnet run --project HyperMark.Web -- --help
 ```
 
-启动后出现在系统托盘，右键菜单可：暂停/启动服务、打开 Web 界面、打开数据目录、设置开机自启。基于 WinForms 构建。
+也可以用环境变量指定监听地址（适合由进程管理器注入配置）：
+
+```bash
+HYPERMARK_URL=http://localhost:8080 dotnet run --project HyperMark.Web
+```
+
+优先级：`--url` > `HYPERMARK_URL` > `~/.hypermark/config.json`。
+
+### 浏览器插件开发
+
+插件源码位于 `extras/browser-extension/`（Node.js >= 16）：
+
+```bash
+cd extras/browser-extension
+
+npm install
+npm run dev    # 监听构建
+npm run build  # 清理并构建到 dist/
+```
+
+`npm run build` 分两步：`vite build --config vite.content.config.ts` 以 IIFE 格式打包 content script，再执行 `vite build --config vite.main.config.ts` 打包 popup、background、admin 并生成 `manifest.json`、复制图标。
+
+在 Chrome/Edge 的 `chrome://extensions/` 开启开发者模式，通过「加载已解压的扩展程序」选择 `extras/browser-extension/dist` 目录。插件功能与使用说明见 [使用指南](USER_GUIDE.md#浏览器插件功能)。
+
+#### 插件存储键名
+
+| 键名 | 说明 | 默认值 | 同步 |
+|------|------|--------|------|
+| `hypermark_api_url` | 后端 API 地址 | `http://localhost:5000` | 否 |
+| `hypermark_api_key` | API 认证密钥 | `""` | 否 |
+| `hypermark_enable_button` | 是否启用页面收藏入口 | `true` | 是 |
+| `hypermark_trigger_key` | 触发键，如 `Control`、`Control+Shift` | `Control` | 是 |
+| `hypermark_trigger_placement` | 默认位置预设 | `content-top` | 是 |
+| `hypermark_placement_overrides` | 域名 → 位置覆盖表 | `{}` | 是 |
+| `hypermark_favorites_theme` | 左侧收藏夹主题（`win95` / `modern`） | `win95` | 是 |
+| `hypermark_blocklist` | 域名屏蔽列表 | `[]` | 是 |
+| `hypermark_last_category` | 上次选中的分类 | `""` | 否 |
+
+同步键使用 `chrome.storage.sync`，其余使用 `chrome.storage.local`。旧版本存在本机的同步键会在首次读取时自动迁移到 sync。
+
+#### 插件权限
+
+| 权限 | 用途 |
+|------|------|
+| `activeTab` | 访问当前标签页信息 |
+| `storage` | 存储配置和缓存数据 |
+| `tabs` | 与标签页通信、按标签页切换图标 |
+| `contextMenus` | 域名映射右键菜单 |
+| `notifications` | 域名映射结果通知 |
+| `alarms` | MV3 定时任务（健康检查、分类刷新、菜单刷新） |
+| `<all_urls>` | 在所有网站注入内容脚本 |
 
 ### 自定义配置
 
@@ -89,7 +156,8 @@ dotnet run --project HyperMark.Desktop
 ```json
 {
   "http": "http://localhost:8080",
-  "apiKey": "首次启动自动生成的 API Key"
+  "apiKey": "首次启动自动生成的 API Key",
+  "syncIntervalMinutes": 5
 }
 ```
 
@@ -97,8 +165,7 @@ dotnet run --project HyperMark.Desktop
 |------|------|--------|
 | `http` | HTTP 监听地址 | `http://localhost:5000` |
 | `apiKey` | API 鉴权密钥（首次启动自动生成） | 自动生成 |
-| `autoStart` | 开机自动启动 | `false` |
-| `startMinimized` | 启动后最小化到托盘 | `false` |
+| `syncIntervalMinutes` | SQLite 同步到文件备份的间隔（分钟） | `5` |
 
 ### API 安全
 
@@ -113,12 +180,50 @@ dotnet run --project HyperMark.Desktop
 ./publish.ps1
 
 # 或手动发布
-dotnet publish HyperMark.Desktop/HyperMark.Desktop.csproj -c Release -r win-x64 -o ./publish/self-contained
-dotnet publish HyperMark.Desktop/HyperMark.Desktop.csproj -c Release -r win-x64 -o ./publish/dependent -p:SelfContained=false
+dotnet publish HyperMark.Web/HyperMark.Web.csproj -c Release -r win-x64 -o ./publish/self-contained
+dotnet publish HyperMark.Web/HyperMark.Web.csproj -c Release -r win-x64 -o ./publish/dependent -p:SelfContained=false
 ```
 
 - **Self-Contained 版本**：体积大，无需额外安装 .NET 运行时
 - **框架依赖版本**：体积小，需用户安装 .NET 运行时
+
+### 使用司命（Siming）托管
+
+如果用司命这类托盘进程管理器长期托管，建议先发布为独立版本，再用 `shell: none` 直接启动 exe，这样停止时能完整走优雅停机：
+
+```powershell
+dotnet publish HyperMark.Web/HyperMark.Web.csproj -c Release -r win-x64 -o publish/self-contained -p:SelfContained=true
+```
+
+在司命的 `processes.json` 中添加：
+
+```json
+{
+  "id": "hypermark",
+  "name": "HyperMark",
+  "cwd": "D:\\projects\\HyperMark",
+  "command": "D:\\projects\\HyperMark\\publish\\self-contained\\HyperMark.Web.exe --url http://localhost:5000",
+  "shell": "none",
+  "encoding": "utf-8",
+  "autoStart": false,
+  "extract": {
+    "url": "\\[HyperMark\\] url=(https?://\\S+)",
+    "apiKey": { "regex": "\\[HyperMark\\] apiKey=(\\S+)", "secret": true }
+  },
+  "actions": [
+    { "label": "打开 HyperMark", "type": "open", "target": "${url}" },
+    { "label": "复制 API Key", "type": "copy", "text": "${apiKey}" }
+  ]
+}
+```
+
+说明：
+
+- `shell: none` 少一层 `cmd`/`pwsh` 转发信号，停止时 HyperMark 能正常优雅退出（服务端停机超时限制在 4 秒内）。
+- `encoding` 用 `utf-8`：HyperMark 启动时会统一把控制台输出切到 UTF-8。
+- 启动后会输出 `URL:` / `API Key:` 以及 `[HyperMark] url=…` / `[HyperMark] apiKey=…` 行，后者供司命的 `extract` 稳定提取，绑定成托盘快捷动作。
+- 开发阶段也可以直接用 `dotnet run --project HyperMark.Web`（`shell: cmd`），但构建输出会混进日志，停止时也可能需要强杀，不建议长期这样托管。
+- 不要在司命条目里加 `--open`，需要打开页面时用上面的托盘动作即可。
 
 ## API 参考
 
@@ -209,19 +314,6 @@ dotnet publish HyperMark.Desktop/HyperMark.Desktop.csproj -c Release -r win-x64 
 | `POST` | `/api/domain-cnames` | 添加映射 |
 | `DELETE` | `/api/domain-cnames/{domain}` | 删除映射 |
 
-### 图片
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| `POST` | `/api/images` | 上传本地图片（multipart/form-data） |
-| `POST` | `/api/images/link` | 收藏远程图片链接 |
-| `GET` | `/api/images?limit=&offset=` | 获取图片列表（分页） |
-| `GET` | `/api/images/search?keyword=&limit=` | 搜索图片 |
-| `GET` | `/api/images/{id}` | 获取图片元信息 |
-| `GET` | `/api/images/{id}/file` | 获取图片文件（本地返回文件流，远程 302 重定向） |
-| `PUT` | `/api/images/{id}` | 更新图片元信息 |
-| `DELETE` | `/api/images/{id}` | 删除图片 |
-
 ### 管理（破坏性操作）
 
 | 方法 | 路径 | 说明 |
@@ -286,11 +378,11 @@ dotnet publish HyperMark.Desktop/HyperMark.Desktop.csproj -c Release -r win-x64 
 | `Half` | 1 | 标准 URL 相同但原始 URL 不同 |
 | `Full` | 3 | 完全匹配 |
 
-## Claude Code Skills
+## opencode Skills
 
-项目配置了以下 Claude Code 技能（在 Claude Code 中使用 `/skill-name` 触发）：
+项目在 `.opencode/skills/` 下配置了 opencode 技能，opencode 会按任务描述自动加载，也可以直接用自然语言说明需求来触发：
 
-### /gen-site — 自动生成站点定义
+### gen-site — 自动生成站点定义
 
 当用户提供一个网站 URL，自动抓取页面链接并生成 HyperMark Site JSON 定义。
 
@@ -299,7 +391,7 @@ dotnet publish HyperMark.Desktop/HyperMark.Desktop.csproj -c Release -r win-x64 
 **使用方式**：
 
 ```
-/gen-site https://www.example.com
+生成站点 https://www.example.com
 ```
 
 **工作流程**：
@@ -311,7 +403,7 @@ dotnet publish HyperMark.Desktop/HyperMark.Desktop.csproj -c Release -r win-x64 
 **示例**：
 
 ```
-/gen-site https://github.com
+生成站点 https://github.com
 ```
 
 输出：

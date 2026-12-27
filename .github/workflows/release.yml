@@ -9,15 +9,15 @@ permissions:
   contents: write
 
 jobs:
-  build-desktop:
+  build-cli:
     strategy:
       matrix:
         include:
           - name: self-contained
-            artifact: desktop-self-contained
+            artifact: cli-self-contained
             publish-args: -p:SelfContained=true
           - name: framework-dependent
-            artifact: desktop-framework-dependent
+            artifact: cli-framework-dependent
             publish-args: -p:SelfContained=false
     runs-on: windows-latest
     steps:
@@ -28,18 +28,18 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Publish Desktop (${{ matrix.name }})
+      - name: Publish CLI (${{ matrix.name }})
         run: >
-          dotnet publish HyperMark.Desktop/HyperMark.Desktop.csproj
+          dotnet publish HyperMark.Web/HyperMark.Web.csproj
           -c Release
           -r win-x64
-          -o ./publish-desktop
+          -o ./publish-cli
           ${{ matrix.publish-args }}
 
       - name: Create zip archive
         shell: pwsh
         run: |
-          Compress-Archive -Path ./publish-desktop/* -DestinationPath ./HyperMark-${{ matrix.artifact }}.zip
+          Compress-Archive -Path ./publish-cli/* -DestinationPath ./HyperMark-${{ matrix.artifact }}.zip
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -48,7 +48,7 @@ jobs:
           path: ./HyperMark-${{ matrix.artifact }}.zip
 
   release:
-    needs: [build-desktop]
+    needs: [build-cli]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -82,11 +82,13 @@ jobs:
 
             | 文件 | 说明 |
             |------|------|
-            | `HyperMark-desktop-self-contained.zip` | 桌面应用独立版（携带运行时，无需安装 .NET） |
-            | `HyperMark-desktop-framework-dependent.zip` | 桌面应用框架依赖版（需安装 .NET 10.0，体积小） |
+            | `HyperMark-cli-self-contained.zip` | CLI 独立版（携带运行时，无需安装 .NET） |
+            | `HyperMark-cli-framework-dependent.zip` | CLI 框架依赖版（需安装 .NET 10.0，体积小） |
+
+            解压后运行 `HyperMark.Web.exe` 启动 Web 后端。
 
             ---
             ${{ steps.notes.outputs.body }}
           files: |
-            ./artifacts/desktop-self-contained/HyperMark-desktop-self-contained.zip
-            ./artifacts/desktop-framework-dependent/HyperMark-desktop-framework-dependent.zip
+            ./artifacts/cli-self-contained/HyperMark-cli-self-contained.zip
+            ./artifacts/cli-framework-dependent/HyperMark-cli-framework-dependent.zip

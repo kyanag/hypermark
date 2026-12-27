@@ -4,6 +4,7 @@ import type { FavoritesTheme, Link, Site } from "../core";
 import { HyperMarkBookmarkDrawer, MenuItem, MenuItemDetails } from "./bookmark-drawer";
 import { HyperMarkFavoritesPanel } from "./favorites-panel";
 import type { FavoritesFetchResult } from "./favorites-panel";
+import { installSettingsBridge } from "./settings-bridge";
 
 (function () {
   if (document.getElementById("hm-widget-host")) return;
@@ -31,6 +32,9 @@ import type { FavoritesFetchResult } from "./favorites-panel";
   } else {
     document.addEventListener("DOMContentLoaded", injectExtensionMarker);
   }
+
+  // 服务端设置页（/extension.html）通过桥接读写扩展配置；独立于收藏入口的启用状态
+  installSettingsBridge();
 
   const { KEYS } = Config;
 
@@ -216,9 +220,30 @@ import type { FavoritesFetchResult } from "./favorites-panel";
     });
   }
 
+  /** 当前页面是否属于 HyperMark Web 自身（管理后台、扩展设置、认证、引导页） */
+  async function isOwnWebPage(): Promise<boolean> {
+    try {
+      const url = new URL((await Config.getApiUrl()).trim());
+      if (url.origin !== location.origin) return false;
+
+      const base = url.pathname.replace(/\/+$/, "");
+      const path = location.pathname;
+      if (base && path !== base && !path.startsWith(base + "/")) return false;
+      const rest = base ? path.slice(base.length) : path;
+
+      return rest === "" || rest === "/"
+        || /^\/(?:index\.html|extension\.html|auth\.html|guide\.html)$/.test(rest);
+    } catch {
+      return false;
+    }
+  }
+
   async function shouldEnable(): Promise<boolean> {
     // 本地文件页面不注入收藏组件
     if (location.protocol === "file:") return false;
+
+    // HyperMark Web 自身的页面不注入收藏组件
+    if (await isOwnWebPage()) return false;
 
     const enabled = await Config.get(KEYS.enable, true);
     if (!enabled) return false;

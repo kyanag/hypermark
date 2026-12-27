@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HyperMark 认证</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+  background: #f0f2f5; color: #333;
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.card {
+  width: 100%; max-width: 420px; background: #fff; border-radius: 10px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12); overflow: hidden;
+}
+.card-header {
+  background: #001529; color: #fff; padding: 28px 24px 22px; text-align: center;
+}
+.card-header .logo { font-size: 1.6rem; font-weight: 600; letter-spacing: 0.5px; }
+.card-header .subtitle { margin-top: 6px; font-size: 0.88rem; color: rgba(255, 255, 255, 0.65); }
+.card-body { padding: 24px; }
+.field { margin-bottom: 16px; }
+.field label {
+  display: block; font-size: 0.88rem; color: #555; font-weight: 500; margin-bottom: 6px;
+}
+.field input {
+  width: 100%; padding: 10px 12px; border: 1px solid #d9d9d9; border-radius: 6px;
+  font-size: 0.92rem; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.field input:focus {
+  border-color: #1890ff; outline: none; box-shadow: 0 0 0 3px rgba(24, 144, 255, 0.15);
+}
+.btn {
+  width: 100%; padding: 10px 16px; border: none; border-radius: 6px; cursor: pointer;
+  font-size: 0.95rem; background: #1890ff; color: #fff; transition: background 0.15s;
+}
+.btn:hover:not(:disabled) { background: #40a9ff; }
+.btn:active:not(:disabled) { background: #096dd9; }
+.btn:disabled { opacity: 0.65; cursor: not-allowed; }
+.message {
+  display: none; padding: 10px 12px; border-radius: 6px; font-size: 0.86rem;
+  margin-bottom: 16px; line-height: 1.5;
+}
+.message.show { display: block; }
+.message-error { background: #fff1f0; color: #cf1322; border: 1px solid #ffa39e; }
+.message-warn { background: #fff7e6; color: #d46b08; border: 1px solid #ffd591; }
+.hint {
+  margin-top: 16px; padding-top: 14px; border-top: 1px solid #f0f0f0;
+  font-size: 0.82rem; color: #888; line-height: 1.7;
+}
+.hint code {
+  background: #f5f5f5; padding: 1px 5px; border-radius: 3px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.8rem;
+}
+.hint a {
+  color: #1890ff; text-decoration: none;
+}
+.hint a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="card-header">
+    <div class="logo">HyperMark</div>
+    <div class="subtitle">API Key 认证</div>
+  </div>
+  <div class="card-body">
+    <div class="message message-warn" id="expiredMessage">
+      API Key 无效或已失效，请重新输入。
+    </div>
+    <div class="message message-error" id="errorMessage"></div>
+
+    <form id="authForm" autocomplete="off">
+      <div class="field">
+        <label for="apiKey">API Key</label>
+        <input id="apiKey" name="apiKey" type="password" placeholder="输入 API Key"
+               autocomplete="off" autocapitalize="off" spellcheck="false" autofocus />
+      </div>
+      <button class="btn" id="submitBtn" type="submit">验证并进入</button>
+    </form>
+
+    <div class="hint">
+      API Key 可在启动服务时的控制台输出中查看，也可查看
+      <code>~/.hypermark/config.json</code> 中的 <code>apiKey</code> 字段。
+      <div style="margin-top:8px">
+        <a href="https://github.com/kyanag/hypermark" target="_blank" rel="noopener noreferrer">GitHub 项目主页</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_KEY_STORAGE = 'hypermark_api_key';
+
+const form = document.getElementById('authForm');
+const input = document.getElementById('apiKey');
+const submitBtn = document.getElementById('submitBtn');
+const errorEl = document.getElementById('errorMessage');
+const expiredEl = document.getElementById('expiredMessage');
+
+// 因 401 跳转而来时显示失效提示
+if (new URLSearchParams(location.search).get('expired') === '1') {
+  expiredEl.classList.add('show');
+}
+
+function showError(msg) {
+  errorEl.textContent = msg;
+  errorEl.classList.add('show');
+}
+
+function clearError() {
+  errorEl.textContent = '';
+  errorEl.classList.remove('show');
+}
+
+// 仅允许跳转到同源站内路径，防止开放重定向
+function getNextUrl() {
+  const raw = new URLSearchParams(location.search).get('next') || '/';
+  try {
+    const url = new URL(raw, location.origin);
+    if (url.origin === location.origin && !url.pathname.startsWith('/auth.html')) {
+      return url.pathname + url.search + url.hash;
+    }
+  } catch (e) { /* 忽略非法 next */ }
+  return '/';
+}
+
+async function verifyKey(key) {
+  const res = await fetch('/api/auth/verify', {
+    headers: { 'X-Api-Key': key },
+    cache: 'no-store',
+  });
+  if (res.status === 401) return false;
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return true;
+}
+
+// 已安装 HyperMark 插件时，顺便把 API Key 同步给插件（扩展只接受来自已配置服务器地址的页面）
+function notifyExtensionApiKey(key) {
+  try {
+    window.postMessage({
+      source: 'hypermark-page',
+      protocol: 'hypermark-settings/v1',
+      type: 'settings:sync-api-key',
+      apiKey: key,
+    }, location.origin);
+  } catch (e) { /* 忽略 */ }
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearError();
+
+  const key = input.value.trim();
+  if (!key) {
+    showError('请输入 API Key。');
+    input.focus();
+    return;
+  }
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = '验证中...';
+
+  try {
+    const ok = await verifyKey(key);
+    if (!ok) {
+      showError('API Key 无效，请检查后重试。');
+      input.select();
+      return;
+    }
+    localStorage.setItem(API_KEY_STORAGE, key);
+    notifyExtensionApiKey(key);
+    // 给 content script 留一点时间处理同步消息再跳转
+    setTimeout(() => location.replace(getNextUrl()), 120);
+  } catch (err) {
+    showError('无法连接服务，请确认服务已启动：' + err.message);
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = '验证并进入';
+  }
+});
+
+input.addEventListener('input', clearError);
+</script>
+</body>
+</html>

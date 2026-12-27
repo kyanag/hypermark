@@ -8,7 +8,7 @@ public class UnitTest1
     [Fact]
     public void Test_98Tang()
     {
-        var storage = new CacheStorage(new LocalStorage(".hypermark"));
+        var storage = new SQLiteStorage(".hypermark");
         var site = storage.GetSite("98tang");
 
         var routes = site?.Routes;

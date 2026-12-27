@@ -11,7 +11,7 @@ HyperMark 提供 RESTful API，按功能分组：
 
 ### API Key 鉴权
 
-除 `/api/health` 外，所有 `/api/*` 接口都需要携带 API Key 进行鉴权。
+除 `/api/health` 外，所有 `/api/*` 与 `/admin/*` 接口都需要携带 API Key 进行鉴权。
 
 **获取 API Key**：首次启动服务时自动生成，保存在 `~/.hypermark/config.json` 的 `apiKey` 字段。
 
@@ -76,6 +76,21 @@ GET /api/health
 **响应：**
 ```json
 { "status": "ok", "version": "dev" }
+```
+
+---
+
+### 验证 API Key
+
+```
+GET /api/auth/verify
+```
+
+校验当前请求携带的 API Key 是否有效，用于管理页认证。
+
+**响应：**
+```json
+{ "message": "认证成功" }
 ```
 
 ---
@@ -264,6 +279,7 @@ POST /api/sites
 **响应：**
 - `201 Created` — 站点创建成功
 - `400 Bad Request` — 格式错误或缺少 `name` 字段
+- `409 Conflict` — 站点已存在
 
 ---
 
@@ -273,20 +289,21 @@ POST /api/sites
 PUT /api/sites/{name}
 ```
 
-部分更新，仅传递需要修改的字段。
+部分更新，仅传递需要修改的字段。站点 ID (`name`) 创建后不可修改，路径中的 `{name}` 指定要更新的站点。
 
 **请求体：**
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| `title` | string | 否 | 站点标题 |
-| `homepage` | string | 否 | 主页 URL |
+| `title` | string | 否 | 站点标题（非空时更新） |
+| `homepage` | string | 否 | 主页 URL（传空字符串可清空） |
 | `domains` | string[] | 否 | 关联域名列表 |
 | `routes` | Route[] | 否 | 路由规则列表 |
 | `vars` | object | 否 | 其他属性 |
 
 **响应：**
 - `200 OK` — 更新成功
+- `400 Bad Request` — 请求体格式错误
 - `404 Not Found` — 站点不存在
 
 ---
@@ -386,15 +403,18 @@ POST /api/links
 GET /api/links?site=&category=&tag=&limit=&offset=
 ```
 
-支持按站点、分类、标签筛选，支持分页。
+支持按站点、分类、标签、路由和关键字组合筛选，支持分页。
 
 **查询参数：**
 
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| `site` | string | 否 | 按站点名称筛选 |
+| `site` | string | 否 | 按站点名称筛选（可与 `category` 同时使用） |
 | `category` | string | 否 | 按分类名称筛选 |
-| `tag` | string | 否 | 按标签名称筛选 |
+| `tag` | string | 否 | 按单个标签名称筛选（兼容旧接口） |
+| `tags` | string[] | 否 | 按多个标签筛选（AND 逻辑，重复查询参数，如 `tags=a&tags=b`） |
+| `route` | string | 否 | 按路由名称筛选 |
+| `q` | string | 否 | 关键字搜索（匹配标题或 URL） |
 | `limit` | int | 否 | 每页数量（默认 50，最大 200） |
 | `offset` | int | 否 | 偏移量（默认 0） |
 
@@ -881,12 +901,19 @@ Header: X-HTTP-Method-Override: DELETE
 ### 删除分类
 
 ```
-POST /admin/categories/{name}
+POST /admin/categories/{name}?force=false
 Header: X-HTTP-Method-Override: DELETE
 ```
 
+**查询参数：**
+
+| 参数 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `force` | bool | 否 | 默认 `false`；存在子分类或链接时需 `true` 强制删除（链接保留旧分类名，子分类移到根级） |
+
 **响应：**
 - `200 OK` — 删除成功
+- `400 Bad Request` — 存在子分类或链接且未强制删除
 - `404 Not Found` — 分类不存在
 
 ---
@@ -914,146 +941,6 @@ POST /admin/replay/links
 ```json
 { "message": "重建完成，恢复 N 条链接" }
 ```
-
----
-
-## 10. 图片 (Images)
-
-图片收藏管理，支持本地上传和远程链接收藏。
-
-### 上传本地图片
-
-```
-POST /api/images
-Content-Type: multipart/form-data
-```
-
-**请求参数：**
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| file | File | 是 | 图片文件（image/*） |
-| title | string | 否 | 图片标题 |
-| description | string | 否 | 图片描述 |
-| sourceUrl | string | 否 | 来源网页 URL |
-
-**响应：**
-- `200 OK` — 上传成功
-- `400 Bad Request` — 文件缺失或类型不支持
-
----
-
-### 收藏远程图片链接
-
-```
-POST /api/images/link
-```
-
-**请求体：**
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| url | string | 是 | 远程图片 URL |
-| title | string | 否 | 图片标题 |
-| description | string | 否 | 图片描述 |
-| sourceUrl | string | 否 | 来源网页 URL |
-
-**响应：**
-- `200 OK` — 收藏成功
-- `400 Bad Request` — URL 为空或已存在
-
----
-
-### 获取图片列表
-
-```
-GET /api/images?limit=20&offset=0
-```
-
-**响应：**
-```json
-{
-  "data": [...],
-  "total": 100,
-  "limit": 20,
-  "offset": 0
-}
-```
-
----
-
-### 搜索图片
-
-```
-GET /api/images/search?keyword=日落&limit=20
-```
-
-**响应：**
-```json
-{
-  "data": [...],
-  "total": 5,
-  "keyword": "日落"
-}
-```
-
-搜索范围：`title` 和 `description` 字段。
-
----
-
-### 获取图片元信息
-
-```
-GET /api/images/{id}
-```
-
-**响应：**
-- `200 OK` — 图片元信息
-- `404 Not Found` — 图片不存在
-
----
-
-### 获取图片文件
-
-```
-GET /api/images/{id}/file
-```
-
-**响应：**
-- 本地图片：`200 OK`，返回文件流
-- 远程图片：`302 Redirect`，重定向到远程 URL
-- `404 Not Found` — 图片不存在
-
----
-
-### 更新图片元信息
-
-```
-PUT /api/images/{id}
-```
-
-**请求体：**
-
-| 字段 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| title | string | 否 | 新标题 |
-| description | string | 否 | 新描述 |
-
-**响应：**
-- `200 OK` — 更新成功
-- `404 Not Found` — 图片不存在
-
----
-
-### 删除图片
-
-```
-DELETE /api/images/{id}
-```
-
-**响应：**
-- `200 OK` — 删除成功
-- `404 Not Found` — 图片不存在
 
 ---
 
@@ -1120,26 +1007,6 @@ DELETE /api/images/{id}
     }
   ],
   "vars": { "key": "value" }
-}
-```
-
-### Image
-
-```json
-{
-  "id": "string",
-  "title": "string",
-  "description": "string",
-  "fileName": "string",
-  "contentType": "string",
-  "fileSize": 0,
-  "hash": "string",
-  "extension": "string",
-  "filePath": "string",
-  "sourceUrl": "string | null",
-  "createdAt": "ISO8601",
-  "updatedAt": "ISO8601",
-  "isRemote": false
 }
 ```
 

@@ -21,6 +21,7 @@ public class Repository
     public List<Site> GetAllSites() => _storage.Sites();
     public Site? GetSite(string siteName) => _storage.GetSite(siteName);
     public bool AddSite(Site site) => _storage.AddSite(site);
+    public bool UpdateSite(Site site) => _storage.UpdateSite(site);
     public bool ExistsSite(string siteName) => _storage.GetSite(siteName) != null;
     public bool DeleteSite(string siteName) => _storage.DeleteSite(siteName);
 

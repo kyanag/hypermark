@@ -7,13 +7,29 @@
 </head>
 <body>
   <div id="app" class="d-flex flex-column gap-2 p-3">
+    <!-- 首次使用：连接服务器向导 -->
+    <div id="setup-view" class="d-none">
+      <header class="d-flex align-items-center justify-content-between mb-2">
+        <span class="brand fw-semibold fs-6">HyperMark</span>
+      </header>
+      <p class="small text-secondary mb-2">首次使用：填写 HyperMark 服务器地址，连接成功后将自动打开扩展设置页完成 API Key 配置。</p>
+      <form id="setup-form" autocomplete="off">
+        <label class="small fw-semibold d-block mb-1" for="setup-api-url">服务器地址</label>
+        <input type="text" id="setup-api-url" class="form-control mb-2" placeholder="http://localhost:5000" spellcheck="false" autocomplete="off">
+        <div id="setup-error" class="small text-danger mb-2 d-none" role="alert"></div>
+        <button id="setup-connect-btn" class="btn btn-primary w-100" type="submit">连接并打开设置</button>
+      </form>
+      <div class="form-text mt-2">请先启动 HyperMark 后端服务；API Key 可在扩展设置页中填写。</div>
+    </div>
+
+    <div id="main-view" class="d-flex flex-column gap-2">
     <header id="popup-header" class="d-flex align-items-center justify-content-between">
       <span class="brand fw-semibold fs-6">HyperMark</span>
       <div class="header-right d-flex align-items-center gap-1">
         <button id="health-btn" class="btn btn-sm btn-light p-1 d-inline-flex align-items-center justify-content-center" type="button" title="检查后端服务" aria-label="检查后端服务">
           <span id="health-dot" class="health-dot is-checking"></span>
         </button>
-        <button id="admin-btn" class="btn btn-sm btn-light p-1 d-inline-flex align-items-center justify-content-center" type="button" title="管理页面" aria-label="打开管理页面">
+        <button id="admin-btn" class="btn btn-sm btn-light p-1 d-inline-flex align-items-center justify-content-center" type="button" title="打开管理后台" aria-label="打开管理后台">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="3" width="7" height="7" rx="1.5" />
             <rect x="14" y="3" width="7" height="7" rx="1.5" />
@@ -29,11 +45,6 @@
         </button>
       </div>
     </header>
-
-    <div id="api-key-warning" class="alert alert-warning d-flex align-items-center justify-content-between py-2 px-3 mb-0 d-none">
-      <span class="small">⚠️ 请先配置 API Key</span>
-      <button id="go-settings-btn" class="btn btn-link btn-sm p-0" type="button">去设置</button>
-    </div>
 
     <div id="current-site" class="border p-2 bg-body-tertiary d-flex flex-column gap-1">
       <div class="current-row d-flex align-items-center gap-2">
@@ -65,6 +76,7 @@
     <div id="popup-status" class="popup-status alert d-flex align-items-center justify-content-between py-1 px-2 mb-0 d-none" role="status" aria-live="polite">
       <span id="popup-status-text" class="small"></span>
       <button id="popup-status-action" class="btn btn-link btn-sm p-0 d-none" type="button">撤销</button>
+    </div>
     </div>
   </div>
   <script type="module" src="./popup.ts"></script>

@@ -14,14 +14,10 @@ artifacts/
 
 # Publish output
 /publish/
-/publish-desktop/
 
 # Runtime logs
 logs/
 *.log
-
-# Claude Code local settings (keep skills/)
-/.claude/settings.local.json
 
 # Node.js
 node_modules/
@@ -32,3 +28,8 @@ Thumbs.db
 
 # Temp files (atomic writes)
 *.tmp
+
+# SQLite 数据库（运行时数据在 ~/.hypermark）
+data.db
+data.db-shm
+data.db-wal
